@@ -25,34 +25,37 @@ const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 
 type Plain = Record<string, unknown>;
 
-/** 새 필드 이름 → 원본 필드 이름 */
+/** 새 필드 이름 → 원본 필드 이름. 오답 설명 함수는 normalize에서 실행 결과로 비교한다. */
 function toOriginalShape(question: Quiz.Question): Plain {
-  const { type, options, explainWrong, listening, missCell, targets, highlightString, ...rest } =
-    question as Quiz.Question & Partial<Quiz.ChoiceQuestion> & Partial<Quiz.BoardQuestion>;
-  void explainWrong; // 함수는 아래 normalize에서 실행 결과로 비교한다
-  const shaped: Plain = { ...rest, miss: missCell };
-  if (type === 'choice') {
-    Object.assign(shaped, {
+  if (question.type === 'choice') {
+    // explainWrong은 함수라서 구조 분해로 빼고, normalize에서 실행 결과로 비교한다
+    const { options, explainWrong, listening, missCell, ...rest } = question;
+    return {
+      ...rest,
       type: 'mc',
-      options: options?.map((o) => ({ l: o.label, ok: o.correct })),
+      options: options.map((option) => ({ l: option.label, ok: option.correct })),
       ear: listening,
-    });
-  } else {
-    Object.assign(shaped, {
-      type: 'board',
-      groups: targets?.map(({ degree, ...target }) => ({ ...target, deg: degree })),
-      rowHi: highlightString,
-    });
+      miss: missCell,
+    };
   }
-  return shaped;
+  const { targets, highlightString, missCell, ...rest } = question;
+  return {
+    ...rest,
+    groups: targets.map(({ degree, ...target }) => ({ ...target, deg: degree })),
+    rowHi: highlightString,
+    miss: missCell,
+  };
 }
 
 /** JSON으로 비교하고, 오답 설명 함수는 각 오답 보기에 대해 실행한 결과로 바꾼다 */
 function normalize(question: unknown, explain: (label: string) => string): Plain | null {
   if (!question) return null;
-  const plain = JSON.parse(JSON.stringify(question, (k, v) => (k === 'why' ? undefined : v)));
+  const plain = JSON.parse(
+    JSON.stringify(question, (key, value) => (key === 'why' ? undefined : value)),
+  );
   const options = (plain.options ?? []) as { l: string; ok: boolean }[];
-  if (plain.type === 'mc') plain.whyTexts = options.filter((o) => !o.ok).map((o) => explain(o.l));
+  if (plain.type === 'mc')
+    plain.whyTexts = options.filter((option) => !option.ok).map((option) => explain(option.l));
   return plain;
 }
 
@@ -66,10 +69,14 @@ const normalizeTheirs = (question: unknown) =>
 describe('스테이지 목록이 원본과 같다', () => {
   it('개수, id, 월드, 악기별 여부, 월드 설명, 개념 문제 은행', () => {
     const summary = (stages: { id: string; w: number; inst?: unknown }[]) =>
-      stages.map((s) => [s.id, s.w, Boolean(s.inst)]);
+      stages.map((stage) => [stage.id, stage.w, Boolean(stage.inst)]);
     expect(summary([...Quiz.STAGES])).toEqual(summary(original.STAGES));
-    expect(JSON.parse(JSON.stringify(Quiz.WORLDS))).toEqual(JSON.parse(JSON.stringify(original.WORLDS)));
-    expect(JSON.parse(JSON.stringify(Quiz.BANK))).toEqual(JSON.parse(JSON.stringify(original.BANK)));
+    expect(JSON.parse(JSON.stringify(Quiz.WORLDS))).toEqual(
+      JSON.parse(JSON.stringify(original.WORLDS)),
+    );
+    expect(JSON.parse(JSON.stringify(Quiz.BANK))).toEqual(
+      JSON.parse(JSON.stringify(original.BANK)),
+    );
   });
 
   it.each(INSTRUMENTS)('%s: 제목, 규칙, 자주 하는 실수, 별 기록 키', (instrument) => {

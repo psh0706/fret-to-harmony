@@ -14,6 +14,8 @@ export default tseslint.config(
     rules: {
       // 숫자를 문장에 넣는 일이 많다(프렛 번호, 반음 수). 숫자는 허용한다.
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
+      // 구조 분해로 필드를 빼낼 때(const { a, ...rest }) 빼낸 변수는 쓰지 않아도 된다
+      '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }],
 
       // 가독성: 이름은 뜻이 보이게, 함수는 짧고 단순하게
       'id-length': [
@@ -55,6 +57,11 @@ export default tseslint.config(
       complexity: 'off',
       'max-depth': 'off',
     },
+  },
+  {
+    // 원본 함수를 원본 이름(N, NS, ns …) 그대로 불러 비교하는 파일
+    files: ['test/helpers/original.ts'],
+    rules: { '@typescript-eslint/naming-convention': 'off', 'id-length': 'off' },
   },
   {
     files: ['**/*.js'],

@@ -38,8 +38,10 @@ Claude는 B를 추천했다. TS 7을 유지할 수 있고 도구가 하나라는
 | ESLint 기본 규칙 | `@eslint/js` recommended + typescript-eslint `strictTypeChecked`, `stylisticTypeChecked` | |
 | 이름 | `id-length` 최소 2자(반복 변수 `i j k n`, 무시용 `_` 예외), `naming-convention` | 원본의 한 글자 이름을 없앤다 |
 | 함수 크기 | `complexity` 10, `max-depth` 3, `max-lines-per-function` 60, `max-params` 4 | 긴 함수를 단계별로 나누게 한다 |
+| 구조 분해로 빼낸 변수 | 쓰지 않아도 허용 (`no-unused-vars`의 `ignoreRestSiblings`) | `const { a, ...rest } = x`로 필드를 빼는 흔한 방법이라서 |
 | 템플릿 안 숫자 | 허용 | 프렛 번호, 반음 수를 문장에 넣는 일이 많다 |
 | 테스트 파일 | `!` 단정, 타입 없는 값 사용, 함수 길이 제한을 끔 | 원본 코드를 `node:vm`으로 실행해 타입 없는 값을 비교하고, 표 형태의 긴 테스트가 있다 |
+| `test/helpers/original.ts` | 이름 규칙을 끔 | 원본 함수를 원본 이름(`N`, `NS`, `ns` 등) 그대로 불러 비교하는 파일이라서 |
 | Markdown | Prettier 대상에서 뺌 | 문서 표가 통째로 다시 정렬되는 diff를 피한다 |
 | CI | `lint`와 `format:check`를 필수 검사로 (저장소 주인 결정) | T5(#6)에서 적용 |
 

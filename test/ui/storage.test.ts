@@ -7,11 +7,11 @@ import { FX_KEY, STORAGE_KEY, loadFx, loadState, saveState } from '../../src/ui/
 
 class MemoryStorage {
   data = new Map<string, string>();
-  getItem(k: string) {
-    return this.data.get(k) ?? null;
+  getItem(key: string) {
+    return this.data.get(key) ?? null;
   }
-  setItem(k: string, v: string) {
-    this.data.set(k, v);
+  setItem(key: string, value: string) {
+    this.data.set(key, value);
   }
 }
 
@@ -75,9 +75,9 @@ describe('기존 기록 읽기', () => {
 describe('저장', () => {
   it('같은 키에 updatedAt을 붙여 저장하고, 다시 읽으면 같다', () => {
     const st = new MemoryStorage();
-    const s = loadState(undefined);
-    s.xp = 50;
-    saveState(st, s);
+    const state = loadState(undefined);
+    state.xp = 50;
+    saveState(st, state);
     const saved = JSON.parse(st.getItem(STORAGE_KEY)!);
     expect(saved.xp).toBe(50);
     expect(typeof saved.updatedAt).toBe('number');

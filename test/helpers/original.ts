@@ -97,7 +97,7 @@ export function extractTheorySource(html: string): string {
   if (start < 0 || end < 0 || end < start) throw new Error('원본에서 음악 이론 구간을 찾지 못함');
   const lines = html.split('\n');
   const extra = LINES.map((prefix) => {
-    const found = lines.filter((l) => l.startsWith(prefix));
+    const found = lines.filter((line) => line.startsWith(prefix));
     if (found.length !== 1) throw new Error(`원본에서 '${prefix}' 줄이 ${found.length}개`);
     return found[0];
   });
@@ -185,7 +185,8 @@ export function loadOriginalQuiz(): OriginalQuiz {
   const end = html.indexOf(QUIZ_END);
   if (start < 0 || end < 0 || end < start) throw new Error('원본에서 문제 생성 구간을 찾지 못함');
   const holder = { fn: Math.random };
-  const script = `Math.random = () => __holder.fn();\n${html.slice(start, end)}\n;({STAGES, WORLDS, BANK, setInst, makeSet, whyOf, stageKey})`;
+  const exported = '({STAGES, WORLDS, BANK, setInst, makeSet, whyOf, stageKey})';
+  const script = `Math.random = () => __holder.fn();\n${html.slice(start, end)}\n;${exported}`;
   const api = new vm.Script(script, { filename: `${ORIGINAL_TAG}:index.html` }).runInNewContext({
     __holder: holder,
   });
