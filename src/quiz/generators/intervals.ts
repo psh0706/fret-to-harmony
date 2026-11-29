@@ -40,7 +40,9 @@ export function g22(c: QuizContext): McQuestion {
   const b = c.baseM() + c.R(8);
   const ex = `<p><b>${it.name} = 반음 ${it.semitones}개</b>. ${it.tip}</p><p>2·3·6·7도는 장/단, 1·4·5·8도는 완전. 단은 장보다 반음 하나 적어요.</p>`;
   if (c.random() < 0.5) {
-    const w = [i - 1, i + 1, i - 2, i + 2].filter((x) => x >= 0 && x < 12).map((x) => INTS[x]!.name);
+    const w = [i - 1, i + 1, i - 2, i + 2]
+      .filter((x) => x >= 0 && x < 12)
+      .map((x) => INTS[x]!.name);
     return mcQ(c, {
       key: `s${i}a`,
       kind: '반음 수 → 이름',
@@ -55,7 +57,9 @@ export function g22(c: QuizContext): McQuestion {
       play: [b, b + it.semitones],
     });
   }
-  const w = [it.semitones - 1, it.semitones + 1, it.semitones - 2, it.semitones + 2].filter((x) => x >= 1 && x <= 12).map((x) => `${x}개`);
+  const w = [it.semitones - 1, it.semitones + 1, it.semitones - 2, it.semitones + 2]
+    .filter((x) => x >= 1 && x <= 12)
+    .map((x) => `${x}개`);
   return mcQ(c, {
     key: `s${i}b`,
     kind: '이름 → 반음 수',
@@ -80,10 +84,15 @@ export function g23(c: QuizContext): McQuestion | undefined {
     const t = T.noteAbove(r, it.degree, it.semitones);
     if (T.hasDoubleAccidental([t])) continue;
     const seq: string[] = [];
-    for (let i = 0; i < it.degree; i++) seq.push(`${LET[(r.letter + i) % 7]}<small>${i + 1}</small>`);
-    const same = INTS.filter((x) => x.degree === it.degree && x.semitones !== it.semitones).map((x) => x.name);
+    for (let i = 0; i < it.degree; i++)
+      seq.push(`${LET[(r.letter + i) % 7]}<small>${i + 1}</small>`);
+    const same = INTS.filter((x) => x.degree === it.degree && x.semitones !== it.semitones).map(
+      (x) => x.name,
+    );
     const idx = INTS.indexOf(it);
-    const nb = [idx - 1, idx + 1, idx + 2].filter((x) => x >= 0 && x < 12).map((x) => INTS[x]!.name);
+    const nb = [idx - 1, idx + 1, idx + 2]
+      .filter((x) => x >= 0 && x < 12)
+      .map((x) => INTS[x]!.name);
     const b = c.baseM() + T.pitchClass(r);
     const why = (l: string): string => {
       const x = INTS.find((y) => y.name === l)!;

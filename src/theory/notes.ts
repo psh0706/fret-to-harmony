@@ -13,8 +13,34 @@
 export const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
 /** 각 글자의 음높이 번호(C=0 기준 반음 수). */
 export const NATURAL_PC = [0, 2, 4, 5, 7, 9, 11] as const;
-export const SHARP_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'] as const;
-export const FLAT_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'] as const;
+export const SHARP_NAMES = [
+  'C',
+  'C#',
+  'D',
+  'D#',
+  'E',
+  'F',
+  'F#',
+  'G',
+  'G#',
+  'A',
+  'A#',
+  'B',
+] as const;
+export const FLAT_NAMES = [
+  'C',
+  'D♭',
+  'D',
+  'E♭',
+  'E',
+  'F',
+  'G♭',
+  'G',
+  'A♭',
+  'A',
+  'B♭',
+  'B',
+] as const;
 
 /** 올림은 ASCII '#', 내림은 유니코드 '♭'(U+266D). SPEC 6.1. */
 export const SHARP = '#';
@@ -97,8 +123,20 @@ export function pcPairName(pc: number): string {
 }
 
 /** 검은건반 자리 근음 철자. 메이저 계열과 마이너 계열이 다르다. SPEC 6.2. */
-const ROOT_SPELLING_MAJOR: Readonly<Record<number, string>> = { 1: 'D♭', 3: 'E♭', 6: 'F#', 8: 'A♭', 10: 'B♭' };
-const ROOT_SPELLING_MINOR: Readonly<Record<number, string>> = { 1: 'C#', 3: 'E♭', 6: 'F#', 8: 'G#', 10: 'B♭' };
+const ROOT_SPELLING_MAJOR: Readonly<Record<number, string>> = {
+  1: 'D♭',
+  3: 'E♭',
+  6: 'F#',
+  8: 'A♭',
+  10: 'B♭',
+};
+const ROOT_SPELLING_MINOR: Readonly<Record<number, string>> = {
+  1: 'C#',
+  3: 'E♭',
+  6: 'F#',
+  8: 'G#',
+  10: 'B♭',
+};
 
 export function spellRoot(pc: number, minorish: boolean): Note {
   if (isNaturalPc(pc)) return parseNote(SHARP_NAMES[pc]!);

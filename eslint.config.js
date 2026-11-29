@@ -16,7 +16,10 @@ export default tseslint.config(
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
 
       // 가독성: 이름은 뜻이 보이게, 함수는 짧고 단순하게
-      'id-length': ['error', { min: 2, properties: 'never', exceptions: ['i', 'j', 'k', 'n', '_'] }],
+      'id-length': [
+        'error',
+        { min: 2, properties: 'never', exceptions: ['i', 'j', 'k', 'n', '_'] },
+      ],
       '@typescript-eslint/naming-convention': [
         'error',
         { selector: 'default', format: ['camelCase'], leadingUnderscore: 'allow' },

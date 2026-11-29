@@ -14,7 +14,10 @@ import vm from 'node:vm';
 export const ORIGINAL_TAG = 'v0-original';
 
 /** 시작 표시부터 끝 표시 직전까지 통째로 가져오는 구간 */
-const SECTION = { start: '// ===== core music model =====', end: '// ===== question builders =====' };
+const SECTION = {
+  start: '// ===== core music model =====',
+  end: '// ===== question builders =====',
+};
 
 /** 구간 밖에 흩어진 이론 상수·함수. 줄 시작 문자열로 찾는다. */
 const LINES = [
@@ -102,10 +105,52 @@ export function extractTheorySource(html: string): string {
 }
 
 const EXPORTS = [
-  'LET', 'NAT', 'N', 'ns', 'npc', 'up', 'dbl', 'enh', 'isNat', 'pair', 'spellRoot',
-  'Q', 'IVN', 'chord', 'cStr', 'sym', 'minorish', 'MAJ', 'NMIN', 'scale', 'MAJ_KEYS', 'MIN_KEYS',
-  'DIA7', 'FUNC', 'FKO', 'romSym', 'diatonic', 'INTS', 'intBy', 'ORD_S', 'ORD_F', 'sigOf', 'sigLabel',
-  'tfo', 'tfoMin', 'TEN', 'AVAIL', 'AVOID', 'tenNote', 'INSTR', 'setInst', 'NS', 'pcAt', 'mAt', 'gap', 'baseM',
+  'LET',
+  'NAT',
+  'N',
+  'ns',
+  'npc',
+  'up',
+  'dbl',
+  'enh',
+  'isNat',
+  'pair',
+  'spellRoot',
+  'Q',
+  'IVN',
+  'chord',
+  'cStr',
+  'sym',
+  'minorish',
+  'MAJ',
+  'NMIN',
+  'scale',
+  'MAJ_KEYS',
+  'MIN_KEYS',
+  'DIA7',
+  'FUNC',
+  'FKO',
+  'romSym',
+  'diatonic',
+  'INTS',
+  'intBy',
+  'ORD_S',
+  'ORD_F',
+  'sigOf',
+  'sigLabel',
+  'tfo',
+  'tfoMin',
+  'TEN',
+  'AVAIL',
+  'AVOID',
+  'tenNote',
+  'INSTR',
+  'setInst',
+  'NS',
+  'pcAt',
+  'mAt',
+  'gap',
+  'baseM',
 ];
 
 /**
@@ -114,7 +159,15 @@ const EXPORTS = [
  * Math.random은 setRandom으로 넘긴 함수로 바뀐다.
  */
 export interface OriginalQuiz {
-  STAGES: { id: string; w: number; t: string | (() => string); inst?: 1; gen: () => unknown; rules: () => string[]; traps: () => string[] }[];
+  STAGES: {
+    id: string;
+    w: number;
+    t: string | (() => string);
+    inst?: 1;
+    gen: () => unknown;
+    rules: () => string[];
+    traps: () => string[];
+  }[];
   WORLDS: unknown[];
   BANK: Record<string, unknown[]>;
   setInst(k: string): void;
@@ -133,7 +186,9 @@ export function loadOriginalQuiz(): OriginalQuiz {
   if (start < 0 || end < 0 || end < start) throw new Error('원본에서 문제 생성 구간을 찾지 못함');
   const holder = { fn: Math.random };
   const script = `Math.random = () => __holder.fn();\n${html.slice(start, end)}\n;({STAGES, WORLDS, BANK, setInst, makeSet, whyOf, stageKey})`;
-  const api = new vm.Script(script, { filename: `${ORIGINAL_TAG}:index.html` }).runInNewContext({ __holder: holder });
+  const api = new vm.Script(script, { filename: `${ORIGINAL_TAG}:index.html` }).runInNewContext({
+    __holder: holder,
+  });
   return Object.assign(api, { setRandom: (fn: () => number) => (holder.fn = fn) }) as OriginalQuiz;
 }
 
@@ -141,5 +196,7 @@ export function loadOriginal(): Original {
   const source = extractTheorySource(readOriginalHtml());
   // 원본 코드는 top-level const라서, 같은 스크립트 끝에서 객체로 묶어 돌려받는다.
   const script = `${source}\n;({${EXPORTS.join(',')}})`;
-  return new vm.Script(script, { filename: `${ORIGINAL_TAG}:index.html` }).runInNewContext({}) as Original;
+  return new vm.Script(script, { filename: `${ORIGINAL_TAG}:index.html` }).runInNewContext(
+    {},
+  ) as Original;
 }

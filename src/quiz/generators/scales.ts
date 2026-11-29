@@ -20,7 +20,10 @@ export function g32(c: QuizContext): McQuestion | undefined {
     const kk = c.pick(MAJ_KEYS);
     const r = N(kk);
     const sc = T.scale(r, MAJ);
-    const ex = scLine(sc, '<p>온-온-반-온-온-온-반. 글자는 하나씩만, 같은 글자가 두 번 나오지 않아요.</p>');
+    const ex = scLine(
+      sc,
+      '<p>온-온-반-온-온-온-반. 글자는 하나씩만, 같은 글자가 두 번 나오지 않아요.</p>',
+    );
     if (c.random() < 0.65) {
       const d = 1 + c.R(6);
       const n = sc[d]!;
@@ -73,7 +76,9 @@ export function g33(c: QuizContext): McQuestion {
   const sc = T.scale(N(k), MAJ);
   const lab = T.keySignatureLabel(g.type, g.count);
   const accs = sc.filter((n) => n.acc !== 0).map(ns);
-  const ord = g.count ? (g.type === '#' ? T.SHARP_ORDER : T.FLAT_ORDER).slice(0, g.count).map((x) => x + g.type) : [];
+  const ord = g.count
+    ? (g.type === '#' ? T.SHARP_ORDER : T.FLAT_ORDER).slice(0, g.count).map((x) => x + g.type)
+    : [];
   const order = g.type === '#' ? 'F C G D A E B' : 'B E A D G C F';
   if (c.random() < 0.55) {
     const t = g.type || '#';
@@ -90,9 +95,20 @@ export function g33(c: QuizContext): McQuestion {
     }${sigCheck(k)}`;
     const why = (l: string): string => {
       const kk = keyOfSigLabel(l);
-      return kk ? `${l}는 <b>${kk} 메이저</b>의 조표예요.` : `${l} 조표를 가진 메이저 키는 이 게임 범위에 없어요.`;
+      return kk
+        ? `${l}는 <b>${kk} 메이저</b>의 조표예요.`
+        : `${l} 조표를 가진 메이저 키는 이 게임 범위에 없어요.`;
     };
-    return mcQ(c, { key: `ks${k}`, kind: '조표', prompt: `<b>${k} 메이저</b>의 조표는?`, cor: lab, wrong: w, why, explain: ex, play: scMidis(c, N(k), MAJ) });
+    return mcQ(c, {
+      key: `ks${k}`,
+      kind: '조표',
+      prompt: `<b>${k} 메이저</b>의 조표는?`,
+      cor: lab,
+      wrong: w,
+      why,
+      explain: ex,
+      play: scMidis(c, N(k), MAJ),
+    });
   }
   const w = c.shuffle(MAJ_KEYS.filter((x) => x !== k)).slice(0, 3);
   const ex = !g.count
@@ -133,7 +149,10 @@ export function g34(c: QuizContext): McQuestion | undefined {
       cor,
       wrong: [ns(sc[2]!) + ' 마이너', k + ' 마이너', ns(sc[1]!) + ' 마이너'],
       why,
-      explain: scLine(sc, `<p>메이저 스케일의 <b>6음</b>에서 시작하면 나란한조 마이너. ${k}의 6음 = <b>${ns(sc[5]!)}</b></p>`),
+      explain: scLine(
+        sc,
+        `<p>메이저 스케일의 <b>6음</b>에서 시작하면 나란한조 마이너. ${k}의 6음 = <b>${ns(sc[5]!)}</b></p>`,
+      ),
     });
   }
   if (v === 1) {
@@ -152,7 +171,10 @@ export function g34(c: QuizContext): McQuestion | undefined {
       cor,
       wrong: [k + ' 메이저', ns(sc[4]!) + ' 메이저', ns(sc[5]!) + ' 메이저'],
       why,
-      explain: scLine(sc, `<p>마이너 스케일의 <b>3음</b>에서 시작하면 나란한 메이저. ${k} 마이너의 3음 = <b>${ns(sc[2]!)}</b></p>`),
+      explain: scLine(
+        sc,
+        `<p>마이너 스케일의 <b>3음</b>에서 시작하면 나란한 메이저. ${k} 마이너의 3음 = <b>${ns(sc[2]!)}</b></p>`,
+      ),
     });
   }
   for (let k2 = 0; k2 < 40; k2++) {
@@ -163,7 +185,9 @@ export function g34(c: QuizContext): McQuestion | undefined {
     const n = sc[d]!;
     const maj = T.scale(r, MAJ)[d]!;
     const e = T.enharmonic(n);
-    const w = [ns(maj), e ? ns(e) : null, ns(sc[(d % 6) + 1]!)].filter((x): x is string => Boolean(x));
+    const w = [ns(maj), e ? ns(e) : null, ns(sc[(d % 6) + 1]!)].filter((x): x is string =>
+      Boolean(x),
+    );
     if (T.hasDoubleAccidental([maj])) continue;
     const why = (l: string): string =>
       l === ns(maj)
@@ -178,7 +202,10 @@ export function g34(c: QuizContext): McQuestion | undefined {
       cor: ns(n),
       wrong: w,
       why,
-      explain: scLine(sc, '<p>온-반-온-온-반-온-온. 같은 근음 메이저보다 3·6·7음이 반음 낮아요.</p>'),
+      explain: scLine(
+        sc,
+        '<p>온-반-온-온-반-온-온. 같은 근음 메이저보다 3·6·7음이 반음 낮아요.</p>',
+      ),
       play: scMidis(c, r, NMIN),
     });
   }

@@ -37,7 +37,13 @@ describe('기존 기록 읽기', () => {
 
   it('저장된 값이 없으면 원본 기본값', () => {
     expect(loadState(new MemoryStorage())).toEqual({
-      inst: 'bass', stars: {}, xp: 0, misses: {}, sound: true, octUp: false, unlockAll: false,
+      inst: 'bass',
+      stars: {},
+      xp: 0,
+      misses: {},
+      sound: true,
+      octUp: false,
+      unlockAll: false,
     });
   });
 
@@ -56,7 +62,11 @@ describe('기존 기록 읽기', () => {
   });
 
   it('저장소 접근이 막혀 있어도 죽지 않는다', () => {
-    const throwing = { getItem: () => { throw new Error('blocked'); } };
+    const throwing = {
+      getItem: () => {
+        throw new Error('blocked');
+      },
+    };
     expect(loadState(throwing).inst).toBe('bass');
     expect(loadState(undefined).inst).toBe('bass');
   });

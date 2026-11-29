@@ -19,7 +19,8 @@ export function boardHTML(c: QuizContext, o: BoardOptions = {}): string {
   const marks: Record<string, Pick<Mark, 'label' | 'cls'>> = {};
   (o.marks || []).forEach((m) => (marks[m.s + '-' + m.f] = m));
   const cols = ['2.4rem', '2.5rem'];
-  for (let f = 1; f <= MAX_FRET; f++) cols.push(`minmax(2.35rem,${Math.pow(0.955, f - 1).toFixed(3)}fr)`);
+  for (let f = 1; f <= MAX_FRET; f++)
+    cols.push(`minmax(2.35rem,${Math.pow(0.955, f - 1).toFixed(3)}fr)`);
   const th = c.isGtr() ? [3.2, 2.7, 2.2, 1.6, 1.3, 1] : [4, 3.2, 2.5, 1.9];
   const strings = stringsOf(c.inst);
   let h = `<div class="board-wrap"><div class="board${o.locked ? ' locked' : ''}" style="grid-template-columns:${cols.join(' ')}" role="grid" aria-label="${INSTRUMENTS[c.inst].name} 지판">`;
@@ -31,7 +32,8 @@ export function boardHTML(c: QuizContext, o: BoardOptions = {}): string {
     }
   }
   h += '<div></div>';
-  for (let f = 0; f <= MAX_FRET; f++) h += `<div class="fnum${[3, 5, 7, 9].includes(f) ? ' dot' : ''}${f === 12 ? ' dot2' : ''}">${f}</div>`;
+  for (let f = 0; f <= MAX_FRET; f++)
+    h += `<div class="fnum${[3, 5, 7, 9].includes(f) ? ' dot' : ''}${f === 12 ? ' dot2' : ''}">${f}</div>`;
   return h + '</div></div>';
 }
 

@@ -12,7 +12,8 @@ const SH = T.SHARP_NAMES;
 const FL = T.FLAT_NAMES;
 
 export function why5(c: QuizContext, s: number): string {
-  if (s === c.NS() - 1) return `${c.sName(s)} 5프렛은 ${SH[c.pcAt(s, 5)]}. 얇은 쪽 옆 줄이 없어서 따로 기억해요.`;
+  if (s === c.NS() - 1)
+    return `${c.sName(s)} 5프렛은 ${SH[c.pcAt(s, 5)]}. 얇은 쪽 옆 줄이 없어서 따로 기억해요.`;
   const g = c.gap(s, s + 1);
   return g === 5
     ? `5프렛 = 얇은 쪽 옆 ${c.sName(s + 1)} 개방현과 같은 음 (튜닝할 때 짚는 프렛)`
@@ -20,7 +21,8 @@ export function why5(c: QuizContext, s: number): string {
 }
 
 export function why7(c: QuizContext, s: number): string {
-  if (s === 0) return `${c.sName(s)} 7프렛은 ${SH[c.pcAt(s, 7)]}. 굵은 쪽 옆 줄이 없어서 따로 기억해요 (6프렛 아님!).`;
+  if (s === 0)
+    return `${c.sName(s)} 7프렛은 ${SH[c.pcAt(s, 7)]}. 굵은 쪽 옆 줄이 없어서 따로 기억해요 (6프렛 아님!).`;
   const g = c.gap(s - 1, s);
   return g === 5
     ? `7프렛 = 굵은 쪽 옆 ${c.sName(s - 1)} 개방현과 같은 음 (옥타브 위)`
@@ -30,8 +32,10 @@ export function why7(c: QuizContext, s: number): string {
 export function nameNote(pc: number): string {
   if (!T.isNaturalPc(pc))
     return `<p>#은 아래 글자 <b>${SH[pc]![0]}</b>에 붙여 <b>${SH[pc]}</b>, ♭은 위 글자 <b>${FL[pc]![0]}</b>에 붙여 <b>${FL[pc]}</b>. 두 이름의 글자는 항상 알파벳 바로 옆이에요.</p>`;
-  if (pc === 11 || pc === 4) return `<p>${SH[pc]}와 ${SH[(pc + 1) % 12]} 사이에는 반음이 없어요. 이 음은 그냥 <b>${SH[pc]}</b>로 불러요.</p>`;
-  if (pc === 0 || pc === 5) return `<p>${SH[(pc + 11) % 12]}와 ${SH[pc]} 사이에는 반음이 없어요. 이 음은 그냥 <b>${SH[pc]}</b>로 불러요.</p>`;
+  if (pc === 11 || pc === 4)
+    return `<p>${SH[pc]}와 ${SH[(pc + 1) % 12]} 사이에는 반음이 없어요. 이 음은 그냥 <b>${SH[pc]}</b>로 불러요.</p>`;
+  if (pc === 0 || pc === 5)
+    return `<p>${SH[(pc + 11) % 12]}와 ${SH[pc]} 사이에는 반음이 없어요. 이 음은 그냥 <b>${SH[pc]}</b>로 불러요.</p>`;
   return '';
 }
 
@@ -115,11 +119,18 @@ export function chordExplain(r: T.Note, q: T.Quality): string {
   const ch = T.chordTones(r, q);
   const iv = T.QUALITIES[q].intervals;
   const items = iv
-    .map(([n, s], i) => `<li>${n}음 ${T.noteName(ch[i + 1]!)} — 근음에서 ${T.CHORD_INTERVAL_NAMES[`${n}-${s}`]} (반음 ${s})</li>`)
+    .map(
+      ([n, s], i) =>
+        `<li>${n}음 ${T.noteName(ch[i + 1]!)} — 근음에서 ${T.CHORD_INTERVAL_NAMES[`${n}-${s}`]} (반음 ${s})</li>`,
+    )
     .join('');
   const skip = [0, 1, 2, 3, 4, 5, 6]
     .slice(0, iv.length * 2 + 1)
-    .map((i) => (i % 2 ? `<span class="muted">(${T.LETTERS[(r.letter + i) % 7]})</span>` : `<b>${T.LETTERS[(r.letter + i) % 7]}</b>`))
+    .map((i) =>
+      i % 2
+        ? `<span class="muted">(${T.LETTERS[(r.letter + i) % 7]})</span>`
+        : `<b>${T.LETTERS[(r.letter + i) % 7]}</b>`,
+    )
     .join(' ');
   return `<p><b>${T.chordSymbol(r, q)} = ${T.chordTonesString(ch)}</b></p><ul>${items}</ul><p>글자 건너뛰기: ${skip} → 글자는 고정, #/♭은 반음 수에 맞춰요.</p>`;
 }
@@ -140,7 +151,8 @@ export const sigOfLabel = (k: string): string => {
   return T.keySignatureLabel(g.type, g.count);
 };
 
-export const keyOfSigLabel = (l: string): string | undefined => T.MAJOR_KEYS.find((x) => sigOfLabel(x) === l);
+export const keyOfSigLabel = (l: string): string | undefined =>
+  T.MAJOR_KEYS.find((x) => sigOfLabel(x) === l);
 
 export function sigCheck(k: string): string {
   const g = T.keySignature(k);

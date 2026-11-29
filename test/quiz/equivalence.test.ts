@@ -36,7 +36,9 @@ function normalize(q: unknown, whyOf: (q: unknown, l: string) => string): Compar
 
 describe('스테이지 목록이 원본과 같다', () => {
   it('개수, id, 월드, 악기별 여부', () => {
-    expect(Q.STAGES.map((s) => [s.id, s.w, !!s.inst])).toEqual(O.STAGES.map((s) => [s.id, s.w, !!s.inst]));
+    expect(Q.STAGES.map((s) => [s.id, s.w, !!s.inst])).toEqual(
+      O.STAGES.map((s) => [s.id, s.w, !!s.inst]),
+    );
     expect(JSON.parse(JSON.stringify(Q.WORLDS))).toEqual(JSON.parse(JSON.stringify(O.WORLDS)));
     expect(JSON.parse(JSON.stringify(Q.BANK))).toEqual(JSON.parse(JSON.stringify(O.BANK)));
   });

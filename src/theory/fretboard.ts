@@ -21,10 +21,26 @@ export interface Instrument {
 }
 
 export const INSTRUMENTS: Readonly<Record<InstrumentId, Instrument>> = {
-  bass: { name: '베이스', strings: [['E', 28], ['A', 33], ['D', 38], ['G', 43]], baseMidi: 36 },
+  bass: {
+    name: '베이스',
+    strings: [
+      ['E', 28],
+      ['A', 33],
+      ['D', 38],
+      ['G', 43],
+    ],
+    baseMidi: 36,
+  },
   guitar: {
     name: '기타',
-    strings: [['E', 40], ['A', 45], ['D', 50], ['G', 55], ['B', 59], ['e', 64]],
+    strings: [
+      ['E', 40],
+      ['A', 45],
+      ['D', 50],
+      ['G', 55],
+      ['B', 59],
+      ['e', 64],
+    ],
     baseMidi: 48,
   },
 };
@@ -42,7 +58,12 @@ export interface StringInfo {
 
 export function stringsOf(inst: InstrumentId): StringInfo[] {
   const strings = INSTRUMENTS[inst].strings;
-  return strings.map(([name, midi], i) => ({ name, midi, pc: midi % 12, number: strings.length - i }));
+  return strings.map(([name, midi], i) => ({
+    name,
+    midi,
+    pc: midi % 12,
+    number: strings.length - i,
+  }));
 }
 
 function stringAt(inst: InstrumentId, s: number): StringInfo {
@@ -75,6 +96,7 @@ export interface Cell {
 export function cells(inst: InstrumentId, pred: (s: number, f: number) => boolean): Cell[] {
   const out: Cell[] = [];
   const n = INSTRUMENTS[inst].strings.length;
-  for (let s = 0; s < n; s++) for (let f = 0; f <= MAX_FRET; f++) if (pred(s, f)) out.push({ s, f });
+  for (let s = 0; s < n; s++)
+    for (let f = 0; f <= MAX_FRET; f++) if (pred(s, f)) out.push({ s, f });
   return out;
 }

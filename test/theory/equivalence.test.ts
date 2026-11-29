@@ -20,7 +20,9 @@ const fromOriginal = (n: OriginalNote): T.Note => ({ letter: n.l, acc: n.a });
 const plain = <V>(v: V): V => JSON.parse(JSON.stringify(v)) as V;
 
 /** 글자 7개 × 변화표 −2~+2 = 35개 */
-const ALL_NOTES: T.Note[] = [0, 1, 2, 3, 4, 5, 6].flatMap((letter) => [-2, -1, 0, 1, 2].map((acc) => ({ letter, acc })));
+const ALL_NOTES: T.Note[] = [0, 1, 2, 3, 4, 5, 6].flatMap((letter) =>
+  [-2, -1, 0, 1, 2].map((acc) => ({ letter, acc })),
+);
 /** 변화표 하나 이하 = 21개 (코드 근음으로 쓰는 범위) */
 const SINGLE_ACC_NOTES = ALL_NOTES.filter((n) => Math.abs(n.acc) <= 1);
 const PCS = [...Array(12).keys()];
@@ -49,13 +51,21 @@ describe('상수가 원본과 같다', () => {
 
   it('QUALITIES (원본 Q의 sym/ko/iv)', () => {
     const ours = Object.fromEntries(
-      Object.entries(T.QUALITIES).map(([k, v]) => [k, { sym: v.symbol, ko: v.ko, iv: v.intervals }]),
+      Object.entries(T.QUALITIES).map(([k, v]) => [
+        k,
+        { sym: v.symbol, ko: v.ko, iv: v.intervals },
+      ]),
     );
     expect(plain(ours)).toEqual(plain(O.Q));
   });
 
   it('INTERVALS (원본 INTS의 s/n/name/tip)', () => {
-    const ours = T.INTERVALS.map((x) => ({ s: x.semitones, n: x.degree, name: x.name, tip: x.tip }));
+    const ours = T.INTERVALS.map((x) => ({
+      s: x.semitones,
+      n: x.degree,
+      name: x.name,
+      tip: x.tip,
+    }));
     expect(plain(ours)).toEqual(plain(O.INTS));
   });
 
@@ -118,7 +128,9 @@ describe('코드', () => {
   it.each([...Array(14).keys()])('반음 %i개 음정 찾기', (s) => {
     const ours = T.intervalBySemitones(s);
     const theirs = O.intBy(s);
-    expect(ours === undefined ? undefined : ours.name).toBe(theirs === undefined ? undefined : theirs.name);
+    expect(ours === undefined ? undefined : ours.name).toBe(
+      theirs === undefined ? undefined : theirs.name,
+    );
   });
 });
 
@@ -126,7 +138,9 @@ describe('스케일과 키', () => {
   it('근음 21개 × 메이저/내추럴 마이너', () => {
     for (const r of SINGLE_ACC_NOTES)
       for (const semis of [T.MAJOR, T.NATURAL_MINOR]) {
-        expect(T.scale(r, semis), label(r)).toEqual(O.scale(toOriginal(r), [...semis]).map(fromOriginal));
+        expect(T.scale(r, semis), label(r)).toEqual(
+          O.scale(toOriginal(r), [...semis]).map(fromOriginal),
+        );
       }
   });
 
@@ -136,7 +150,13 @@ describe('스케일과 키', () => {
     expect({ type: sig.type, n: sig.count }).toEqual(plain(theirs));
     expect(T.keySignatureLabel(sig.type, sig.count)).toBe(O.sigLabel(theirs.type, theirs.n));
     expect(
-      T.diatonicChords(k).map((d) => ({ root: toOriginal(d.root), q: d.quality, sym: d.symbol, rom: d.roman, i: d.index })),
+      T.diatonicChords(k).map((d) => ({
+        root: toOriginal(d.root),
+        q: d.quality,
+        sym: d.symbol,
+        rom: d.roman,
+        i: d.index,
+      })),
     ).toEqual(plain(O.diatonic(k)));
     expect(T.twoFiveOne(k)).toBe(O.tfo(k));
   });
@@ -158,23 +178,28 @@ describe('텐션', () => {
   it('근음 21개 × 텐션 7개', () => {
     for (const r of SINGLE_ACC_NOTES)
       for (const t of T.TENSION_KEYS) {
-        expect(T.tensionNote(r, t), `${label(r)} ${t}`).toEqual(fromOriginal(O.tenNote(toOriginal(r), t)));
+        expect(T.tensionNote(r, t), `${label(r)} ${t}`).toEqual(
+          fromOriginal(O.tenNote(toOriginal(r), t)),
+        );
       }
   });
 });
 
 describe('지판', () => {
-  it.each(['bass', 'guitar'] as const)('%s: 모든 줄 × 프렛 0~12의 음높이와 MIDI, 줄 간격, 기준 음높이', (inst) => {
-    O.setInst(inst);
-    const n = T.stringsOf(inst).length;
-    expect(n).toBe(O.NS());
-    for (let s = 0; s < n; s++) {
-      for (let f = 0; f <= T.MAX_FRET; f++) {
-        expect(T.pcAt(inst, s, f), `${s}줄 ${f}프렛`).toBe(O.pcAt(s, f));
-        expect(T.midiAt(inst, s, f)).toBe(O.mAt(s, f));
+  it.each(['bass', 'guitar'] as const)(
+    '%s: 모든 줄 × 프렛 0~12의 음높이와 MIDI, 줄 간격, 기준 음높이',
+    (inst) => {
+      O.setInst(inst);
+      const n = T.stringsOf(inst).length;
+      expect(n).toBe(O.NS());
+      for (let s = 0; s < n; s++) {
+        for (let f = 0; f <= T.MAX_FRET; f++) {
+          expect(T.pcAt(inst, s, f), `${s}줄 ${f}프렛`).toBe(O.pcAt(s, f));
+          expect(T.midiAt(inst, s, f)).toBe(O.mAt(s, f));
+        }
+        for (let b = 0; b < n; b++) expect(T.stringGap(inst, s, b)).toBe(O.gap(s, b));
       }
-      for (let b = 0; b < n; b++) expect(T.stringGap(inst, s, b)).toBe(O.gap(s, b));
-    }
-    expect(T.baseMidi(inst)).toBe(O.baseM());
-  });
+      expect(T.baseMidi(inst)).toBe(O.baseM());
+    },
+  );
 });

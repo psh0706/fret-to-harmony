@@ -73,8 +73,18 @@ describe('음정 [SPEC 6.4, 표준]', () => {
 
   it('음정 이름표: 반음 1~12', () => {
     expect(T.INTERVALS.map((x) => `${x.semitones}:${x.name}`)).toEqual([
-      '1:단2도', '2:장2도', '3:단3도', '4:장3도', '5:완전4도', '6:증4도',
-      '7:완전5도', '8:단6도', '9:장6도', '10:단7도', '11:장7도', '12:완전8도',
+      '1:단2도',
+      '2:장2도',
+      '3:단3도',
+      '4:장3도',
+      '5:완전4도',
+      '6:증4도',
+      '7:완전5도',
+      '8:단6도',
+      '9:장6도',
+      '10:단7도',
+      '11:장7도',
+      '12:완전8도',
     ]);
   });
 });
@@ -105,8 +115,17 @@ describe('스케일 [표준]', () => {
 describe('조표 [표준, SPEC 6.3]', () => {
   it.each([
     ['C', '', 0],
-    ['G', '#', 1], ['D', '#', 2], ['A', '#', 3], ['E', '#', 4], ['B', '#', 5], ['F#', '#', 6],
-    ['F', '♭', 1], ['B♭', '♭', 2], ['E♭', '♭', 3], ['A♭', '♭', 4], ['D♭', '♭', 5],
+    ['G', '#', 1],
+    ['D', '#', 2],
+    ['A', '#', 3],
+    ['E', '#', 4],
+    ['B', '#', 5],
+    ['F#', '#', 6],
+    ['F', '♭', 1],
+    ['B♭', '♭', 2],
+    ['E♭', '♭', 3],
+    ['A♭', '♭', 4],
+    ['D♭', '♭', 5],
   ])('%s 메이저: %s %i개', (k, type, count) => {
     expect(T.keySignature(k)).toEqual({ type, count });
   });
@@ -148,15 +167,39 @@ describe('코드 [SPEC 6.5, 표준]', () => {
 
 describe('다이어토닉과 기능 [SPEC 6.6]', () => {
   it('C 메이저 다이어토닉 4화음', () => {
-    expect(T.diatonicChords('C').map((d) => d.symbol)).toEqual(['Cmaj7', 'Dm7', 'Em7', 'Fmaj7', 'G7', 'Am7', 'Bm7♭5']);
+    expect(T.diatonicChords('C').map((d) => d.symbol)).toEqual([
+      'Cmaj7',
+      'Dm7',
+      'Em7',
+      'Fmaj7',
+      'G7',
+      'Am7',
+      'Bm7♭5',
+    ]);
   });
 
   it('E♭ 메이저 다이어토닉 4화음', () => {
-    expect(T.diatonicChords('E♭').map((d) => d.symbol)).toEqual(['E♭maj7', 'Fm7', 'Gm7', 'A♭maj7', 'B♭7', 'Cm7', 'Dm7♭5']);
+    expect(T.diatonicChords('E♭').map((d) => d.symbol)).toEqual([
+      'E♭maj7',
+      'Fm7',
+      'Gm7',
+      'A♭maj7',
+      'B♭7',
+      'Cm7',
+      'Dm7♭5',
+    ]);
   });
 
   it('로마 숫자와 기능', () => {
-    expect(T.diatonicChords('C').map((d) => d.roman)).toEqual(['Imaj7', 'IIm7', 'IIIm7', 'IVmaj7', 'V7', 'VIm7', 'VIIm7♭5']);
+    expect(T.diatonicChords('C').map((d) => d.roman)).toEqual([
+      'Imaj7',
+      'IIm7',
+      'IIIm7',
+      'IVmaj7',
+      'V7',
+      'VIm7',
+      'VIIm7♭5',
+    ]);
     expect(T.FUNCTIONS).toEqual(['T', 'SD', 'T', 'SD', 'D', 'T', 'D']);
   });
 
@@ -179,9 +222,16 @@ describe('다이어토닉과 기능 [SPEC 6.6]', () => {
 
 describe('텐션 [SPEC 6.7, 표준]', () => {
   it.each([
-    ['C', '9', 'D'], ['C', '♭9', 'D♭'], ['C', '#9', 'D#'], ['C', '11', 'F'],
-    ['C', '#11', 'F#'], ['C', '13', 'A'], ['C', '♭13', 'A♭'],
-    ['F', '♭9', 'G♭'], ['F', '#11', 'B'], ['F', '♭13', 'D♭'],
+    ['C', '9', 'D'],
+    ['C', '♭9', 'D♭'],
+    ['C', '#9', 'D#'],
+    ['C', '11', 'F'],
+    ['C', '#11', 'F#'],
+    ['C', '13', 'A'],
+    ['C', '♭13', 'A♭'],
+    ['F', '♭9', 'G♭'],
+    ['F', '#11', 'B'],
+    ['F', '♭13', 'D♭'],
     ['E', '#9', 'F##'], // 겹올림: 문제에서 제외되는 경우
   ] as const)('%s의 %s = %s', (root, t, expected) => {
     expect(T.noteName(T.tensionNote(n(root), t))).toBe(expected);

@@ -31,7 +31,9 @@ export function mcQ(ctx: QuizContext, o: McInput): McQuestion {
   const wrong = [...new Set(o.wrong)].filter((x) => x !== o.cor).slice(0, o.nWrong || 3);
   const keep = o.keepOrder;
   const options = keep
-    ? [o.cor, ...wrong].map((l) => ({ l, ok: l === o.cor })).sort((a, b) => keep.indexOf(a.l) - keep.indexOf(b.l))
+    ? [o.cor, ...wrong]
+        .map((l) => ({ l, ok: l === o.cor }))
+        .sort((a, b) => keep.indexOf(a.l) - keep.indexOf(b.l))
     : ctx.shuffle([{ l: o.cor, ok: true }, ...wrong.map((l) => ({ l, ok: false }))]);
   return {
     type: 'mc',

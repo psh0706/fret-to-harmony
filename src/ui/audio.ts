@@ -17,7 +17,10 @@ type AudioContextCtor = typeof AudioContext;
 /** 오디오 컨텍스트를 만들거나 깨운다. 사용자 조작 안에서 불러야 소리가 난다. */
 export function ac(): AudioContext | null {
   if (!AC) {
-    const w = window as unknown as { AudioContext?: AudioContextCtor; webkitAudioContext?: AudioContextCtor };
+    const w = window as unknown as {
+      AudioContext?: AudioContextCtor;
+      webkitAudioContext?: AudioContextCtor;
+    };
     const C = w.AudioContext || w.webkitAudioContext;
     if (!C) return null;
     AC = new C();
@@ -72,5 +75,8 @@ export function play(set: AudioSettings, ms: readonly number[] | null, mode?: Pl
   if (mode === 'chord') {
     ms.forEach((m, i) => tone(set, m, i * 0.28, 1.0, 0.24));
     ms.forEach((m) => tone(set, m, ms.length * 0.28 + 0.15, 1.6, 0.17));
-  } else ms.forEach((m, i) => tone(set, m, i * (ms.length > 3 ? 0.32 : 0.55), ms.length > 3 ? 0.55 : 0.9));
+  } else
+    ms.forEach((m, i) =>
+      tone(set, m, i * (ms.length > 3 ? 0.32 : 0.55), ms.length > 3 ? 0.55 : 0.9),
+    );
 }

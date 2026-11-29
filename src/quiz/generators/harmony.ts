@@ -166,7 +166,11 @@ export function g74(c: QuizContext): McQuestion {
     kind: '트라이톤 해결',
     prompt: `<b>${v7} → ${k}</b>에서 트라이톤 ${ns(t3)}, ${ns(t7)}는 어디로 갈까요?`,
     cor: `${ns(t3)}→${n(0)} (반음 위), ${ns(t7)}→${n(2)} (반음 아래)`,
-    wrong: [`${ns(t3)}→${n(5)}, ${ns(t7)}→${n(4)}`, `${ns(t3)}→${n(0)}, ${ns(t7)}→${n(0)}`, `${ns(t3)}→${n(1)}, ${ns(t7)}→${n(5)}`],
+    wrong: [
+      `${ns(t3)}→${n(5)}, ${ns(t7)}→${n(4)}`,
+      `${ns(t3)}→${n(0)}, ${ns(t7)}→${n(0)}`,
+      `${ns(t3)}→${n(1)}, ${ns(t7)}→${n(5)}`,
+    ],
     explain: `<p>3음(이끈음)은 반음 위 으뜸음으로, 7음은 반음 아래 토닉 코드의 3음으로. 두 음이 반음씩 좁혀지며 풀려요.</p>`,
   });
 }
@@ -183,7 +187,11 @@ export function g82(c: QuizContext): McQuestion {
     kind: '2-5-1',
     prompt: `<b>${k} 메이저 키</b>의 2-5-1은?`,
     cor: T.twoFiveOne(k),
-    wrong: [prog('dom7', 'dom7', 'maj7'), prog('m7', 'm7', 'maj7'), MAJ_KEYS.includes(k4) ? T.twoFiveOne(k4) : prog('maj7', 'dom7', 'maj7', sc[3]!)],
+    wrong: [
+      prog('dom7', 'dom7', 'maj7'),
+      prog('m7', 'm7', 'maj7'),
+      MAJ_KEYS.includes(k4) ? T.twoFiveOne(k4) : prog('maj7', 'dom7', 'maj7', sc[3]!),
+    ],
     explain: `<p>IIm7 – V7 – Imaj7 → <b>${T.twoFiveOne(k)}</b></p><p>${k} 스케일 2음 ${ns(sc[1]!)}, 5음 ${ns(sc[4]!)}, 1음 ${ns(sc[0]!)}. 근음은 완전4도씩 위로.</p>`,
   });
 }
@@ -217,7 +225,11 @@ export function g84(c: QuizContext): McQuestion {
     kind: '마이너 2-5-1',
     prompt: `<b>${k} 마이너 키</b>의 2-5-1은?`,
     cor: T.twoFiveOneMinor(k),
-    wrong: [prog('m7b5', 'm7'), prog('m7', 'dom7'), MAJ_KEYS.includes(ns(rel)) ? T.twoFiveOne(ns(rel)) : prog('m7', 'm7')],
+    wrong: [
+      prog('m7b5', 'm7'),
+      prog('m7', 'dom7'),
+      MAJ_KEYS.includes(ns(rel)) ? T.twoFiveOne(ns(rel)) : prog('m7', 'm7'),
+    ],
     explain: `<p>IIm7♭5 – V7 – Im7 → <b>${T.twoFiveOneMinor(k)}</b></p><p>V가 m7이 아니라 7인 이유: 7음을 반음 올려(하모닉 마이너) 이끈음 ${ns(T.noteAbove(V, 3, 4))}를 만들어서.</p>`,
     play: null,
   });
@@ -229,7 +241,11 @@ export function g85(c: QuizContext): BoardQuestion {
   const sc = T.scale(N(k), T.MAJOR);
   const rs = [sc[1]!, sc[4]!, sc[0]!];
   const lbl = ['II', 'V', 'I'];
-  const groups = rs.map((n, i) => ({ cells: c.cells((a, f) => c.pcAt(a, f) === T.pitchClass(n)), label: ns(n), deg: lbl[i]! }));
+  const groups = rs.map((n, i) => ({
+    cells: c.cells((a, f) => c.pcAt(a, f) === T.pitchClass(n)),
+    label: ns(n),
+    deg: lbl[i]!,
+  }));
   return bQ({
     key: `tb${k}`,
     kind: '지판 2-5-1',

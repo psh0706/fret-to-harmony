@@ -14,7 +14,11 @@ const sym = T.chordSymbol;
 const cStr = T.chordTonesString;
 
 /** 구성음 고르기 */
-export function spellQ(c: QuizContext, types: readonly T.Quality[], kindName: string): McQuestion | undefined {
+export function spellQ(
+  c: QuizContext,
+  types: readonly T.Quality[],
+  kindName: string,
+): McQuestion | undefined {
   for (let k = 0; k < 80; k++) {
     const q = c.pick(types);
     const r = N(c.pick<string>(T.isMinorish(q) ? T.MINOR_KEYS : T.MAJOR_KEYS));
@@ -32,7 +36,8 @@ export function spellQ(c: QuizContext, types: readonly T.Quality[], kindName: st
       const diff = Q[x].intervals
         .map((v, i) => (v[1] !== (Q[q].intervals[i] || [])[1] ? `${v[0]}음` : null))
         .filter((d): d is string => Boolean(d));
-      why[l] = `그건 <b>${sym(r, x)} (${Q[x].ko})</b>의 구성음이에요. ${diff.length ? diff.join('·') + '이 달라요.' : ''}`;
+      why[l] =
+        `그건 <b>${sym(r, x)} (${Q[x].ko})</b>의 구성음이에요. ${diff.length ? diff.join('·') + '이 달라요.' : ''}`;
     }
     const e = T.enharmonic(ch[1]!);
     if (e) {
@@ -40,7 +45,8 @@ export function spellQ(c: QuizContext, types: readonly T.Quality[], kindName: st
       mis[1] = e;
       const l = cStr(mis);
       w.unshift(l);
-      why[l] = `소리는 같지만 3음 이름이 틀렸어요. ${ns(r)}에서 3도 위 글자는 <b>${T.LETTERS[(r.letter + 2) % 7]}</b>라서 ${ns(e)}가 아니라 <b>${ns(ch[1]!)}</b>로 써요.`;
+      why[l] =
+        `소리는 같지만 3음 이름이 틀렸어요. ${ns(r)}에서 3도 위 글자는 <b>${T.LETTERS[(r.letter + 2) % 7]}</b>라서 ${ns(e)}가 아니라 <b>${ns(ch[1]!)}</b>로 써요.`;
     }
     return mcQ(c, {
       key: `cs${ns(r)}${q}`,
@@ -58,18 +64,24 @@ export function spellQ(c: QuizContext, types: readonly T.Quality[], kindName: st
 }
 
 /** 구성음 → 코드 종류 */
-export function idQ(c: QuizContext, types: readonly T.Quality[], kindName: string): McQuestion | undefined {
+export function idQ(
+  c: QuizContext,
+  types: readonly T.Quality[],
+  kindName: string,
+): McQuestion | undefined {
   for (let k = 0; k < 80; k++) {
     const q = c.pick(types);
     const r = N(c.pick(['C', 'D', 'E', 'F', 'G', 'A', 'B', 'B♭', 'E♭', 'F#']));
     const ch = T.chordTones(r, q);
     if (T.hasDoubleAccidental(ch)) continue;
-    const gaps = (x: T.Quality) => Q[x].intervals.map((v, i, a) => v[1] - (i ? a[i - 1]![1] : 0)).join('+');
+    const gaps = (x: T.Quality) =>
+      Q[x].intervals.map((v, i, a) => v[1] - (i ? a[i - 1]![1] : 0)).join('+');
     const why: Record<string, string> = {};
     types
       .filter((x) => x !== q)
       .forEach((x) => {
-        why[`${sym(r, x)} (${Q[x].ko})`] = `${Q[x].ko}라면 반음 간격이 <b>${gaps(x)}</b> (${cStr(T.chordTones(r, x))}). 문제의 코드는 <b>${gaps(q)}</b>예요.`;
+        why[`${sym(r, x)} (${Q[x].ko})`] =
+          `${Q[x].ko}라면 반음 간격이 <b>${gaps(x)}</b> (${cStr(T.chordTones(r, x))}). 문제의 코드는 <b>${gaps(q)}</b>예요.`;
       });
     return mcQ(c, {
       key: `ci${ns(r)}${q}`,
@@ -82,7 +94,9 @@ export function idQ(c: QuizContext, types: readonly T.Quality[], kindName: strin
       explain: `<p>${ch
         .map(ns)
         .map((x, i) => (i ? `→ <small>반음 ${gaps(q).split('+')[i - 1]}</small> → ${x}` : x))
-        .join(' ')}</p><p>${Q[types[0]!].intervals.length > 2 ? '3화음 부분 + 7음 (근음에서 단7=10, 장7=11, 감7=9)' : '4+3 메이저 · 3+4 마이너 · 3+3 디미니시 · 4+4 오그먼트'}</p>${chordExplain(r, q)}`,
+        .join(
+          ' ',
+        )}</p><p>${Q[types[0]!].intervals.length > 2 ? '3화음 부분 + 7음 (근음에서 단7=10, 장7=11, 감7=9)' : '4+3 메이저 · 3+4 마이너 · 3+3 디미니시 · 4+4 오그먼트'}</p>${chordExplain(r, q)}`,
       play: chordMidis(c, r, q),
       playMode: 'chord',
     });
@@ -91,7 +105,11 @@ export function idQ(c: QuizContext, types: readonly T.Quality[], kindName: strin
 }
 
 /** 지판에서 코드톤 누르기 */
-export function boardChordQ(c: QuizContext, types: readonly T.Quality[], kindName: string): BoardQuestion | undefined {
+export function boardChordQ(
+  c: QuizContext,
+  types: readonly T.Quality[],
+  kindName: string,
+): BoardQuestion | undefined {
   for (let k = 0; k < 80; k++) {
     const q = c.pick(types);
     const s = c.R(Math.min(c.isGtr() ? 3 : 2, c.NS() - 2));
@@ -100,7 +118,11 @@ export function boardChordQ(c: QuizContext, types: readonly T.Quality[], kindNam
     const r = T.spellRoot(c.pcAt(s, f), T.isMinorish(q));
     const ch = T.chordTones(r, q);
     if (T.hasDoubleAccidental(ch)) continue;
-    const groups = Q[q].intervals.map(([n, x], i) => ({ cells: c.cells((a, b) => c.mAt(a, b) === m + x), label: ns(ch[i + 1]!), deg: n }));
+    const groups = Q[q].intervals.map(([n, x], i) => ({
+      cells: c.cells((a, b) => c.mAt(a, b) === m + x),
+      label: ns(ch[i + 1]!),
+      deg: n,
+    }));
     if (groups.some((g) => !g.cells.length)) continue;
     const names = Q[q].intervals.map((x) => x[0] + '음').join('·');
     return bQ({
@@ -127,7 +149,11 @@ const EAR_DESC: Partial<Record<T.Quality, string>> = {
 };
 
 /** 귀로 코드 종류 듣기 */
-export function earChordQ(c: QuizContext, types: readonly T.Quality[], kindName: string): McQuestion {
+export function earChordQ(
+  c: QuizContext,
+  types: readonly T.Quality[],
+  kindName: string,
+): McQuestion {
   const q = c.pick(types);
   const r = N(c.pick(['C', 'D', 'E', 'F', 'G', 'A', 'B♭']));
   return mcQ(c, {

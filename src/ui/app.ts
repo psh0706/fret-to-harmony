@@ -19,7 +19,14 @@ import {
   titleOf,
   whyOf,
 } from '../quiz/index.ts';
-import { INSTRUMENTS, type InstrumentId, SHARP_NAMES, isNaturalPc, pcPairName, stringsOf } from '../theory/index.ts';
+import {
+  INSTRUMENTS,
+  type InstrumentId,
+  SHARP_NAMES,
+  isNaturalPc,
+  pcPairName,
+  stringsOf,
+} from '../theory/index.ts';
 import { type AudioSettings, ac, play as playRaw, tone as toneRaw } from './audio.ts';
 import { boardHTML, mkHTML, setMark } from './board.ts';
 import { type SaveState, browserStorage, loadFx, loadState, saveFx, saveState } from './storage.ts';
@@ -53,12 +60,15 @@ let explorerMode: 'nat' | 'all' | 'hide' = 'nat';
 /** 저장 상태 표시. 원본에서 Claude 밖일 때의 문구 */
 const STORAGE_CHIP = { st: 'local', text: '이 브라우저에만 저장' };
 
-const $ = <E extends Element = HTMLElement>(sel: string): E | null => document.querySelector<E>(sel);
+const $ = <E extends Element = HTMLElement>(sel: string): E | null =>
+  document.querySelector<E>(sel);
 const app = (): HTMLElement => $('#app')!;
 const save = () => saveState(storage, S);
 const audio = (): AudioSettings => ({ sound: S.sound, octUp: S.octUp, guitar: ctx.isGtr() });
-const play = (ms: readonly number[] | null, mode?: Question['playMode']) => playRaw(audio(), ms, mode);
-const tone = (m: number, t0: number, dur: number, vol?: number) => toneRaw(audio(), m, t0, dur, vol);
+const play = (ms: readonly number[] | null, mode?: Question['playMode']) =>
+  playRaw(audio(), ms, mode);
+const tone = (m: number, t0: number, dur: number, vol?: number) =>
+  toneRaw(audio(), m, t0, dur, vol);
 const pick = <V>(arr: readonly V[]): V => arr[Math.floor(Math.random() * arr.length)]!;
 const shuffle = <V>(arr: readonly V[]): V[] => createContext(S.inst, Math.random).shuffle(arr);
 
@@ -69,7 +79,8 @@ function setInst(k: string): void {
 
 const T = (st: PlayStage) => titleOf(st, ctx);
 const starsOf = (st: Stage) => S.stars[stageKey(st, S.inst)] || 0;
-const isUnlocked = (i: number) => S.unlockAll || i === 0 || starsOf(STAGES[i]!) > 0 || starsOf(STAGES[i - 1]!) > 0;
+const isUnlocked = (i: number) =>
+  S.unlockAll || i === 0 || starsOf(STAGES[i]!) > 0 || starsOf(STAGES[i - 1]!) > 0;
 
 function toast(t: string): void {
   const el = $('#toast')!;
@@ -80,7 +91,8 @@ function toast(t: string): void {
 }
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
-const starHTML = (n: number) => [1, 2, 3].map((i) => `<span class="${i <= n ? 'on' : ''}">★</span>`).join('');
+const starHTML = (n: number) =>
+  [1, 2, 3].map((i) => `<span class="${i <= n ? 'on' : ''}">★</span>`).join('');
 const onClick = (el: Element | null, fn: (e: MouseEvent) => void) => {
   if (el) (el as HTMLElement).onclick = fn;
 };
@@ -105,7 +117,10 @@ export function renderHome(): void {
       ['hide', '숨기기'],
     ] as const
   )
-    .map(([k, l]) => `<button type="button" class="tg" data-ex="${k}" aria-pressed="${explorerMode === k}">${l}</button>`)
+    .map(
+      ([k, l]) =>
+        `<button type="button" class="tg" data-ex="${k}" aria-pressed="${explorerMode === k}">${l}</button>`,
+    )
     .join('')}</div></div>
   <div id="explorer">${explorerBoard()}</div><div class="legend"><span>칸을 누르면 소리와 이름이 나와요.</span><span>점: 3 · 5 · 7 · 9 · 12프렛</span></div></section>`;
   for (const w of WORLDS) {
@@ -139,7 +154,9 @@ export function renderHome(): void {
     (b) =>
       (b.onclick = () => {
         explorerMode = b.dataset.ex as typeof explorerMode;
-        root.querySelectorAll('[data-ex]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        root
+          .querySelectorAll('[data-ex]')
+          .forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
         $('#explorer')!.innerHTML = explorerBoard();
         bindExplorer();
       }),
@@ -197,7 +214,11 @@ function explorerBoard(): string {
     for (const cell of ctx.cells(() => true)) {
       const pc = ctx.pcAt(cell.s, cell.f);
       if (explorerMode === 'nat' && !isNaturalPc(pc)) continue;
-      marks.push({ ...cell, label: isNaturalPc(pc) ? SHARP_NAMES[pc]! : pcPairName(pc), cls: 'name' + (isNaturalPc(pc) ? '' : ' sharp') });
+      marks.push({
+        ...cell,
+        label: isNaturalPc(pc) ? SHARP_NAMES[pc]! : pcPairName(pc),
+        cls: 'name' + (isNaturalPc(pc) ? '' : ' sharp'),
+      });
     }
   return boardHTML(ctx, { marks });
 }
@@ -229,7 +250,10 @@ function renderLesson(i: number): void {
   const traps = st.traps(ctx);
   app().innerHTML = `<div class="bar"><button type="button" class="back" id="home">← 홈</button></div>
   <div class="card lesson"><div class="eyebrow">WORLD ${w.n} · ${w.name} · ${st.id}${st.inst ? ' · ' + INSTRUMENTS[S.inst].name : ''}</div><h2>${T(st)}</h2><p class="sub">10문제 · 6개 이상 맞히면 다음 단계가 열려요 (8개 ★★, 10개 ★★★)</p>
-  <h3>규칙</h3><ul class="rules">${st.rules(ctx).map((r) => `<li>${r}</li>`).join('')}</ul>
+  <h3>규칙</h3><ul class="rules">${st
+    .rules(ctx)
+    .map((r) => `<li>${r}</li>`)
+    .join('')}</ul>
   ${traps.length ? `<h3>자주 하는 실수</h3><ul class="rules">${traps.map((r) => `<li class="trap">${r}</li>`).join('')}</ul>` : ''}
   <div class="row" style="justify-content:flex-start"><button type="button" class="btn" id="go">시작하기</button><span class="hint">키보드: 숫자 1~5로 선택, Enter로 다음</span></div></div>`;
   onClick($('#home'), renderHome);
@@ -241,7 +265,19 @@ function renderLesson(i: number): void {
 function startStage(i: number): void {
   const st = STAGES[i]!;
   ac();
-  G = { i, st, qs: makeSet(st, 10, ctx), n: 0, score: 0, combo: 0, res: [], wrong: [], picked: null, answered: false, found: new Set() };
+  G = {
+    i,
+    st,
+    qs: makeSet(st, 10, ctx),
+    n: 0,
+    score: 0,
+    combo: 0,
+    res: [],
+    wrong: [],
+    picked: null,
+    answered: false,
+    found: new Set(),
+  };
   renderQ();
 }
 
@@ -252,7 +288,20 @@ function startReview(): void {
   const qs = shuffle(m)
     .slice(0, 10)
     .map((p) => qName(ctx, p.s, p.f, 'std'));
-  G = { i: -1, st: { id: '복습', t: '오답 복습', inst: true }, qs, n: 0, score: 0, combo: 0, res: [], wrong: [], review: true, picked: null, answered: false, found: new Set() };
+  G = {
+    i: -1,
+    st: { id: '복습', t: '오답 복습', inst: true },
+    qs,
+    n: 0,
+    score: 0,
+    combo: 0,
+    res: [],
+    wrong: [],
+    review: true,
+    picked: null,
+    answered: false,
+    found: new Set(),
+  };
   renderQ();
 }
 
@@ -263,14 +312,22 @@ function renderQ(): void {
   g.picked = null;
   g.answered = false;
   g.found = new Set();
-  const dots = g.qs.map((_, k) => `<i class="${k < g.n ? (g.res[k] ? 'ok' : 'bad') : k === g.n ? 'cur' : ''}"></i>`).join('');
+  const dots = g.qs
+    .map(
+      (_, k) => `<i class="${k < g.n ? (g.res[k] ? 'ok' : 'bad') : k === g.n ? 'cur' : ''}"></i>`,
+    )
+    .join('');
   let h = `<div class="bar"><button type="button" class="back" id="quit">← 그만하기</button><span class="st"><span>${g.st.id}</span>${T(g.st)}</span><span class="dots" aria-label="${g.n + 1}/${g.qs.length}">${dots}</span><span class="combo">${g.combo > 1 ? `콤보 ×${g.combo}` : ''}</span></div>
   <div class="card"><div class="kind">${q.kind} · ${g.n + 1}/${g.qs.length}</div><div class="prompt">${q.prompt}</div>`;
   const ear = q.type === 'mc' && q.ear;
-  if (ear) h += `<div class="ear"><button type="button" class="btn ghost" id="replay">▶ 다시 듣기</button>${S.sound ? '' : '<span class="hint">소리가 꺼져 있어요. 홈 아래 설정에서 켜주세요.</span>'}</div>`;
-  if (q.type === 'board' || q.marks) h += `<div id="qb">${boardHTML(ctx, { marks: q.marks || [], rowHi: q.type === 'board' ? q.rowHi : undefined, locked: q.type !== 'board' })}</div>`;
-  if (q.type === 'board') h += `<p class="hint" id="prog">${q.groups.length > 1 ? `남은 음: <b>${q.groups.length}</b>개` : '지판에서 한 칸을 누르세요'}</p>`;
-  if (q.type === 'mc') h += `<div class="opts">${q.options.map((o, k) => `<button type="button" class="opt" data-k="${k}"><kbd>${k + 1}</kbd><span>${o.l}</span></button>`).join('')}</div>`;
+  if (ear)
+    h += `<div class="ear"><button type="button" class="btn ghost" id="replay">▶ 다시 듣기</button>${S.sound ? '' : '<span class="hint">소리가 꺼져 있어요. 홈 아래 설정에서 켜주세요.</span>'}</div>`;
+  if (q.type === 'board' || q.marks)
+    h += `<div id="qb">${boardHTML(ctx, { marks: q.marks || [], rowHi: q.type === 'board' ? q.rowHi : undefined, locked: q.type !== 'board' })}</div>`;
+  if (q.type === 'board')
+    h += `<p class="hint" id="prog">${q.groups.length > 1 ? `남은 음: <b>${q.groups.length}</b>개` : '지판에서 한 칸을 누르세요'}</p>`;
+  if (q.type === 'mc')
+    h += `<div class="opts">${q.options.map((o, k) => `<button type="button" class="opt" data-k="${k}"><kbd>${k + 1}</kbd><span>${o.l}</span></button>`).join('')}</div>`;
   h += `<div id="fb"></div></div>`;
   const root = app();
   root.innerHTML = h;
@@ -279,8 +336,14 @@ function renderQ(): void {
     onClick($('#replay'), () => play(q.play, q.playMode));
     setTimeout(() => play(q.play, q.playMode), 250);
   }
-  if (q.type === 'mc') root.querySelectorAll<HTMLElement>('.opt').forEach((b) => (b.onclick = () => answerMC(+b.dataset.k!)));
-  if (q.type === 'board') $('#qb')!.querySelectorAll<HTMLElement>('.cell').forEach((cell) => (cell.onclick = () => clickCell(+cell.dataset.s!, +cell.dataset.f!)));
+  if (q.type === 'mc')
+    root
+      .querySelectorAll<HTMLElement>('.opt')
+      .forEach((b) => (b.onclick = () => answerMC(+b.dataset.k!)));
+  if (q.type === 'board')
+    $('#qb')!
+      .querySelectorAll<HTMLElement>('.cell')
+      .forEach((cell) => (cell.onclick = () => clickCell(+cell.dataset.s!, +cell.dataset.f!)));
 }
 
 function answerMC(k: number): void {
@@ -310,7 +373,9 @@ function clickCell(s: number, f: number): void {
   if (g.answered || q.type !== 'board') return;
   const qb = $('#qb')!;
   if ((q.marks || []).some((m) => m.s === s && m.f === f)) return;
-  const gi = q.groups.findIndex((gr, i) => !g.found.has(i) && gr.cells.some((x) => x.s === s && x.f === f));
+  const gi = q.groups.findIndex(
+    (gr, i) => !g.found.has(i) && gr.cells.some((x) => x.s === s && x.f === f),
+  );
   if (gi >= 0) {
     g.found.add(gi);
     setMark(qb, s, f, q.groups[gi]!.label, 'ok');
@@ -321,7 +386,8 @@ function clickCell(s: number, f: number): void {
     if (!left) finish(true);
     return;
   }
-  if (q.groups.some((gr, i) => g.found.has(i) && gr.cells.some((x) => x.s === s && x.f === f))) return;
+  if (q.groups.some((gr, i) => g.found.has(i) && gr.cells.some((x) => x.s === s && x.f === f)))
+    return;
   setMark(qb, s, f, SHARP_NAMES[ctx.pcAt(s, f)]!, 'bad');
   tone(ctx.mAt(s, f), 0, 0.6, 0.2);
   q.groups.forEach((gr, i) => {
@@ -385,7 +451,8 @@ function finish(ok: boolean): void {
   if (!ear && q.play) play(q.play, q.playMode);
   const last = g.n === g.qs.length - 1;
   const why = !ok && q.type === 'mc' && g.picked ? whyOf(q, g.picked) : '';
-  $('#fb')!.innerHTML = `<div class="fb ${ok ? 'ok' : 'bad'}"><h3>${ok ? pick(['정답!', '맞아요!', '좋아요!']) : '아쉬워요. 정답은 ' + q.answer}</h3>${why ? `<div class="whybox"><span class="wl">고른 답: ${g.picked}</span>${why}</div>` : ''}<details class="fx" data-fx="sol"${FX.sol ? ' open' : ''}><summary>이 문제 풀이</summary><div class="fxb">${q.explain}</div></details>${fxRules()}
+  $('#fb')!.innerHTML =
+    `<div class="fb ${ok ? 'ok' : 'bad'}"><h3>${ok ? pick(['정답!', '맞아요!', '좋아요!']) : '아쉬워요. 정답은 ' + q.answer}</h3>${why ? `<div class="whybox"><span class="wl">고른 답: ${g.picked}</span>${why}</div>` : ''}<details class="fx" data-fx="sol"${FX.sol ? ' open' : ''}><summary>이 문제 풀이</summary><div class="fxb">${q.explain}</div></details>${fxRules()}
    <div class="fb-actions">${q.play && !ear ? '<button type="button" class="btn ghost" id="hear">▶ 소리</button>' : ''}<button type="button" class="btn" id="next">${last ? '결과 보기' : '다음'}</button></div></div>`;
   onClick($('#hear'), () => play(q.play, q.playMode));
   bindFx();

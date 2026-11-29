@@ -11,8 +11,34 @@ import { type Note, FLAT, SHARP, noteAbove, parseNote } from './notes.ts';
 export const MAJOR = [0, 2, 4, 5, 7, 9, 11] as const;
 export const NATURAL_MINOR = [0, 2, 3, 5, 7, 8, 10] as const;
 
-export const MAJOR_KEYS = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'F', 'B♭', 'E♭', 'A♭', 'D♭'] as const;
-export const MINOR_KEYS = ['A', 'E', 'B', 'F#', 'C#', 'G#', 'D', 'G', 'C', 'F', 'B♭', 'E♭'] as const;
+export const MAJOR_KEYS = [
+  'C',
+  'G',
+  'D',
+  'A',
+  'E',
+  'B',
+  'F#',
+  'F',
+  'B♭',
+  'E♭',
+  'A♭',
+  'D♭',
+] as const;
+export const MINOR_KEYS = [
+  'A',
+  'E',
+  'B',
+  'F#',
+  'C#',
+  'G#',
+  'D',
+  'G',
+  'C',
+  'F',
+  'B♭',
+  'E♭',
+] as const;
 
 /** 조표에 #/♭이 붙는 순서 */
 export const SHARP_ORDER = ['F', 'C', 'G', 'D', 'A', 'E', 'B'] as const;
@@ -41,5 +67,8 @@ export function keySignature(key: string): KeySignature {
 export function keySignatureLabel(type: string, count: number): string {
   if (count === 0) return '#/♭ 없음';
   const order = type === SHARP ? SHARP_ORDER : FLAT_ORDER;
-  return `${type} ${count}개 (${order.slice(0, count).map((x) => x + type).join(' ')})`;
+  return `${type} ${count}개 (${order
+    .slice(0, count)
+    .map((x) => x + type)
+    .join(' ')})`;
 }
