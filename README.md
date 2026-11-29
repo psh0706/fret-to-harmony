@@ -2,8 +2,8 @@
 
 베이스·기타 지판의 음 이름부터 음정, 스케일, 코드, 다이어토닉, 기능, 2-5-1, 텐션까지 단계별로 깨는 화성학 퀴즈 게임입니다.
 
-> **진행 상황:** 1단계 진행 중(원본 이관 → 모듈 분리와 테스트 → CI → AWS 배포). 할 일별 상태는 [이슈 목록](https://github.com/psh0706/fret-to-harmony/issues?q=is%3Aissue)에 있습니다.
-> 지금 서비스 주소: https://fret-to-harmony.netlify.app/ (AWS로 옮기기 전까지 유지)
+> **진행 상황:** 1단계 진행 중. 원본 이관, 모듈 분리와 테스트, CI, AWS EC2 자동 배포(CD)까지 마쳤고, 도메인·HTTPS([#17](https://github.com/psh0706/fret-to-harmony/issues/17))와 마무리가 남았습니다. 할 일별 상태는 [이슈 목록](https://github.com/psh0706/fret-to-harmony/issues?q=is%3Aissue)에 있습니다.
+> 지금 서비스 주소: https://fret-to-harmony.netlify.app/ (AWS 서버는 도메인과 HTTPS를 붙인 뒤 이 자리에 적습니다)
 
 ---
 
@@ -28,7 +28,7 @@
 | 2 | [결정 기록](docs/decisions/) | 결정마다 검토한 대안, 고른 이유, 감수한 비용, 확인한 근거. 머리말에 **결정한 쪽(사람)과 제안한 쪽(AI)**을 나눠 적었습니다 |
 | 3 | [PR 목록](https://github.com/psh0706/fret-to-harmony/pulls?q=is%3Apr) | PR 설명의 **"사람이 정한 것 / AI가 한 것 / 사람이 확인한 것"** 칸 |
 | 4 | [원본과 지금 비교](https://github.com/psh0706/fret-to-harmony/compare/v0-original...main) | 첫 커밋(`v0-original` 태그)은 원본 그대로입니다. 이후의 모든 변경이 이 비교에 diff로 보입니다 |
-| 5 | [협업 기록](docs/ai-log/) | 작업 세션별로 요청 → AI의 첫 제안 → 사람이 짚은 부분 → 확인한 근거 → 결론. **AI가 틀린 것도 지우지 않고 남깁니다.** 첫 기록: [1단계 계획과 문서 뼈대](docs/ai-log/2026-11-24-phase1.md) |
+| 5 | [협업 기록](docs/ai-log/) | 작업(이슈·PR)별로 요청 → AI의 첫 제안 → 사람이 짚은 부분 → 확인한 근거 → 결론. **AI가 틀린 것도 지우지 않고 남깁니다.** 첫 기록: [1단계 계획과 문서 뼈대](docs/ai-log/2026-11-24-phase1.md). AI의 안내가 틀려 비용이 생긴 일까지 담긴 기록: [T6 AWS 배포](docs/ai-log/2026-11-30-t6-deploy.md) |
 
 ### 기록에서 찾을 수 있는 표시
 
@@ -59,8 +59,11 @@
 CLAUDE.md                 AI 에이전트 작업 규칙
 docs/SPEC.md              기획 정본 (음악 이론 표기 기준 포함)
 docs/decisions/           결정 기록
-docs/ai-log/              세션별 협업 기록
+docs/ai-log/              작업별 협업 기록
 docs/manual-check.md      화면 동작 확인 체크리스트 (SPEC 기준)
+docs/reviews/             코드 리뷰 기록 (찾은 것, 재현, 처리)
+docs/deploy/              AWS 콘솔 작업 안내, IAM 정책 참고 사본
+deploy/                   서버 배포·되돌리기 스크립트, Nginx 설정
 index.html                Vite 진입점 (원본 단일 파일은 v0-original 태그에)
 src/theory/               음악 이론 계산 (TS 순수 함수)
 src/quiz/                 문제 생성 (시드 RNG를 받는 순수 함수)
@@ -70,7 +73,8 @@ src/shared/               공통 도우미 (배열 범위 검사 등)
 test/theory/              원본 동등성 테스트, 정답표 테스트
 test/quiz/                문제 생성 원본 동등성 테스트
 test/ui/                  저장 형식 호환 테스트
-.github/                  PR 템플릿, CI 워크플로 (CD는 T6)
+test/deploy/              배포 스크립트 테스트 (CI에서 실행)
+.github/                  PR 템플릿, CI·CD·Rollback 워크플로
 ```
 
 ## 실행 방법
@@ -82,6 +86,8 @@ npm ci
 npm run dev         # 로컬 실행 (http://localhost:5173/)
 npm test            # 테스트 (원본 동등성 + 정답표 + 저장 형식)
 npm run typecheck   # 타입 검사
+npm run lint        # 린트
+npm run format      # 포맷 (검사만: npm run format:check)
 npm run build       # 배포용 빌드 → dist/
 ```
 
@@ -97,4 +103,4 @@ npm run build       # 배포용 빌드 → dist/
 
 ## 다음 단계
 
-> 1단계를 마치면 정직하게 채웁니다. 현재 후보: SSR 프레임워크 도입, API 서버와 DB, 학습 기록 저장, 틀린 문제 복습 주기, HTTPS(도메인).
+> 1단계를 마치면 정직하게 채웁니다. 현재 후보: SSR 프레임워크 도입, API 서버와 DB, 학습 기록 저장, 틀린 문제 복습 주기, HTTPS(도메인), 로그인.
