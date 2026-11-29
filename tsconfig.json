@@ -18,11 +18,14 @@
     "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": true,
     "noEmit": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "allowJs": true,
+    "checkJs": false
   },
   "include": [
     "src",
     "test",
-    "vite.config.ts"
+    "vite.config.ts",
+    "eslint.config.js"
   ]
 }
