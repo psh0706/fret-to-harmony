@@ -15,7 +15,7 @@
 |---|---|---|
 | 계정 | **Sign up for AWS (advanced)로 만든 일반 계정** (아래 추가 결정) | |
 | 자원 만드는 방법 | **AWS 콘솔에서 직접 만들고**, 단계별 안내([docs/deploy/aws-setup.md](../deploy/aws-setup.md))로 기록 | 저장소 주인이 AWS를 익히려고. 코드로 정의(CloudFormation, Terraform)하는 방식은 2단계에 검토 |
-| 인스턴스 | **t4g.micro** (ARM, Graviton2, 2 vCPU, 1 GiB) | 같은 사양의 t3.micro보다 약 20% 저렴. 정적 사이트(앞으로 비슷한 개인 포트폴리오 사이트 하나 더 포함)에는 충분하다고 봄(추론) |
+| 인스턴스 | **t4g.micro** (ARM, Graviton2, 2 vCPU, 1 GiB) | 같은 사양의 t3.micro보다 저렴. 정적 사이트(앞으로 비슷한 개인 포트폴리오 사이트 하나 더 포함)에는 충분하다고 봄(추론) |
 | 결제 알림 | 월 $15 예산, 실제 80%·예상 100%에서 메일 | 예상 월 비용 약 $10~12에 여유를 둠 |
 | 배포 전 승인 | GitHub Environment **`production`**, 승인자 = 저장소 주인 | CLAUDE.md의 "배포 실행 전 확인"을 GitHub이 강제하게 한다 |
 | 본인 승인 금지 | 끔 | 머지하는 사람과 승인하는 사람이 같다 |
@@ -47,9 +47,19 @@
 | B | 지금 계정에서 고급 기능 활성화 (되돌릴 수 없음) |
 | **C (채택)** | **"Sign up for AWS (advanced)"로 새 계정을 만든다** |
 
-C를 고른 이유: 실무에서 쓰는 일반적인 계정 구조(루트 + MFA, IAM)를 그대로 익힐 수 있고, 되돌릴 수 없는 선택을 하지 않으며, 서울 리전과 OIDC가 문서대로 동작한다. 서울(ap-northeast-2)은 기본으로 켜져 있고 끌 수 없는 리전이다([AWS 리전 관리](https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-regions.html)). 간편 가입 계정에는 자원을 만들지 않고, 나중에 AWS Settings에서 프로젝트를 닫는다.
+C를 고른 이유(처음 판단): 실무에서 쓰는 일반적인 계정 구조(루트 + MFA, IAM)를 그대로 익힐 수 있고, 되돌릴 수 없는 선택을 하지 않으며, 서울 리전과 OIDC가 문서대로 동작한다. 서울(ap-northeast-2)은 기본으로 켜져 있고 끌 수 없는 리전이다([AWS 리전 관리](https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-regions.html)). 간편 가입 계정에는 자원을 만들지 않고, 나중에 AWS Settings에서 프로젝트를 닫는다.
 
-근거: [가입 방식 비교](https://docs.aws.amazon.com/accounts/latest/reference/sign-up-for-aws.html), [프로젝트 리전](https://docs.aws.amazon.com/accounts/latest/reference/project-regions.html), [고급 기능 활성화](https://docs.aws.amazon.com/accounts/latest/reference/activate-advanced-features.html), [advanced 가입 절차](https://docs.aws.amazon.com/accounts/latest/reference/getting-started.html)
+### 그 뒤 경과: 크레딧 100 USD를 잃음
+
+1. advanced로 새 계정을 가입하려 하자 "신규 고객 크레딧 대상이 아님(기존 계정과 연결된 정보)"이 나왔다. AWS 프리 티어 약관상 크레딧은 한 사람(계정 하나)만 받는다. Claude는 새 계정을 추천하기 전에 이 약관을 확인하지 않았다.
+2. 저장소 주인이 크레딧을 살리려고 B(첫 계정 고급 기능 활성화)를 시도했다. 유료 플랜 업그레이드 뒤에는 크레딧 100 USD가 남아 있었지만, **고급 기능을 활성화하자 프로젝트 계정과 관리 계정 모두에서 크레딧이 사라졌다.** 약관의 "무료 플랜 계정이 AWS Organizations에 가입하면 크레딧을 쓰거나 받을 수 없다"는 문장대로다(Claude가 이 문장을 찾은 것은 활성화 직전).
+3. 결국 **크레딧이 없는 advanced 새 계정(단독 계정, 유료 플랜, 기본 지원)**을 쓰기로 했다. 처음 계정 쪽 조직(관리 계정, Identity Delegated Admin 계정, 프로젝트 계정)에는 자원을 만들지 않았다. 크레딧 재적용을 AWS Support에 요청할지는 저장소 주인이 정한다.
+
+이 일에서 Claude가 잘못한 것:
+- 콘솔 안내를 쓰기 전에 저장소 주인의 계정이 어떤 가입 방식인지 확인하지 않았다.
+- 돈이 걸린 선택(새 계정, 활성화)을 추천하기 전에 약관을 먼저 확인하지 않았다.
+
+근거: [AWS 프리 티어 약관](https://aws.amazon.com/free/terms/), [프리 티어 FAQ](https://aws.amazon.com/free/free-tier-faqs/), [가입 방식 비교](https://docs.aws.amazon.com/accounts/latest/reference/sign-up-for-aws.html), [프로젝트 리전](https://docs.aws.amazon.com/accounts/latest/reference/project-regions.html), [고급 기능 활성화](https://docs.aws.amazon.com/accounts/latest/reference/activate-advanced-features.html), [advanced 가입 절차](https://docs.aws.amazon.com/accounts/latest/reference/getting-started.html)
 
 ## 검토한 대안
 
@@ -69,11 +79,13 @@ C를 고른 이유: 실무에서 쓰는 일반적인 계정 구조(루트 + MFA,
 
 | 항목 | 기준 | 예상 |
 |---|---|---|
-| EC2 t4g.micro | 켜져 있는 시간 | 약 $6 |
+| EC2 t4g.micro | 켜져 있는 시간 × 서울 $0.0104 (인스턴스 생성 화면에서 확인) | 약 $7.6 |
 | 공인 IPv4 | 보유 시간당 $0.005 (쓰지 않아도) | 약 $3.7 |
 | EBS 8GB gp3 | GB-월 (서울 단가 미확인, 예시 단가 $0.08로 계산) | 약 $0.7 |
 | S3, 트래픽(월 100GB까지 무료), SSM Run Command, IAM, Budgets 알림 | | 거의 $0 |
-| **합계** | | **약 $10~12** (새 계정 크레딧·무료 한도 제외) |
+| **합계** | | **약 $12~13** |
+
+처음에는 제3자 사이트(Vantage)의 $0.0084로 계산해 약 $10~12라고 했다. 인스턴스를 만들 때 콘솔에 나온 서울 실제 요금($0.0104)이 더 높았다. Vantage 값은 서울이 아닌 최저가 리전 값이었던 것으로 본다(추론).
 
 ## 감수한 비용
 
@@ -94,5 +106,4 @@ C를 고른 이유: 실무에서 쓰는 일반적인 계정 구조(루트 + MFA,
 
 ## 확인하지 못한 것 (추론)
 
-- 서울 리전의 EC2·EBS 정확한 단가 (AWS 공식 페이지에서 리전별 값을 찾지 못함)
-- 이 계정이 새 계정 프리 플랜(크레딧) 대상인지, 프리 플랜에서 t4g.micro를 고를 수 있는지 → 콘솔에서 확인
+- 서울 리전의 EBS 정확한 단가 (EC2는 인스턴스 생성 화면에서 $0.0104로 확인)

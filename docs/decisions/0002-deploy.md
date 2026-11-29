@@ -58,5 +58,5 @@ IAM 역할은 두 개다.
 
 ## 확인하지 못한 것 (추론) → 2026-11-29 확인
 
-- ~~고를 AMI에 SSM 에이전트가 기본 설치돼 있는지~~ → [AWS 문서](https://docs.aws.amazon.com/systems-manager/latest/userguide/ami-preinstalled-agent.html)에 Amazon Linux 2023이 "SSM Agent가 미리 설치돼 있을 가능성이 높은(likely)" AMI로 나온다. AMI 생성 시점에 따라 없을 수 있어 서버를 만든 뒤 `systemctl status amazon-ssm-agent`로 확인한다.
+- ~~고를 AMI에 SSM 에이전트가 기본 설치돼 있는지~~ → [AWS 문서](https://docs.aws.amazon.com/systems-manager/latest/userguide/ami-preinstalled-agent.html)에 Amazon Linux 2023이 "SSM Agent가 미리 설치돼 있을 가능성이 높은(likely)" AMI로 나온다. AMI 생성 시점에 따라 없을 수 있어 실제 서버(AL2023, arm64)에서 확인: `amazon-ssm-agent` active (running), 인스턴스 프로파일로 30분마다 자격 증명을 갱신하는 로그, `aws-cli/2.38.0` (2026-11-30).
 - 이 저장소의 OIDC 토큰 `sub`는 저장소·소유자 번호가 붙은 형식이다(2026-07-15 이후 만든 저장소). GitHub API(`/actions/oidc/customization/sub`)로 확인: `repo:psh0706@47502552/fret-to-harmony@1469025524`. 신뢰 조건은 이 형식으로 쓴다.

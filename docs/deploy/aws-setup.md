@@ -2,7 +2,8 @@
 
 [결정 0006](../decisions/0006-aws-setup.md)에 따라 AWS 자원은 저장소 주인이 콘솔에서 직접 만든다. 이 문서는 그 순서와 이유다.
 
-- 콘솔 화면의 메뉴 이름과 배치는 바뀔 수 있다. 다르게 보이면 이 문서를 고친다.
+- 콘솔 화면의 메뉴 이름과 배치는 바뀔 수 있다. 다르게 보이면 이 문서를 고친다. 아래 메뉴 이름은 2026-11-29 한국어 콘솔에서 실제로 본 이름이다(괄호 안은 영어).
+- 같은 이메일로 AWS Builder ID와 루트 로그인이 함께 걸려 있으면, 같은 브라우저에서 섞어 쓸 때 400 오류가 날 수 있다. 이 계정은 시크릿 창에서 **Sign in with root user**로 로그인한다.
 - 계정 ID, 역할 ARN, 버킷 이름, 인스턴스 ID는 저장소에 적지 않는다. GitHub Environment 변수에만 넣는다(CLAUDE.md).
 - 정책 JSON의 `ACCOUNT_ID`, `BUCKET_NAME`, `INSTANCE_ID`는 붙여 넣을 때 실제 값으로 바꾼다.
 
@@ -38,11 +39,12 @@ flowchart LR
 ## 0. 계정 보호
 
 1. **루트 계정 MFA**: 오른쪽 위 계정 이름 → Security credentials → Multi-factor authentication(MFA) → Assign MFA device.
-2. **결제 알림**: Billing and Cost Management → Budgets → Create budget
-   - Cost budget, 기간 Monthly, 금액 **$15**
-   - 알림 1: Actual cost > 80%
-   - 알림 2: Forecasted cost > 100%
-   - 받을 이메일 입력
+2. **결제 알림**: Billing and Cost Management → 예산(Budgets) → 예산 생성
+   - 사용자 지정(고급) → 비용 예산
+   - 기간 월별, 예산 갱신 유형 **기본 예산**(매달 반복. "만료 예산"은 종료일 뒤 끝난다), 금액 고정 **$15**
+   - 범위 **모든 AWS 서비스**, 요금 집계 기준 **일반요금**(Unblended)
+   - 알림 1: 실제 비용 80% / 알림 2: 예측 비용 100%, 받을 이메일 입력
+   - 태그는 필요 없다
 3. (추천) 평소 작업은 루트 계정 대신 관리자 권한 사용자로 한다. 루트 계정은 권한 제한이 없어서 털리면 피해가 가장 크다. 이번 단계에서 할지는 저장소 주인이 정한다.
 
 ## 1. S3 버킷
@@ -51,7 +53,8 @@ flowchart LR
 
 | 항목 | 값 | 이유 |
 |---|---|---|
-| 이름 | `fret-to-harmony-releases-<임의 문자>` | 버킷 이름은 전 세계에서 하나뿐이어야 한다 |
+| 버킷 네임스페이스 | **계정 리전 네임스페이스** | 이름 뒤에 `-<계정ID>-ap-northeast-2-an`이 자동으로 붙고 이 계정만 쓸 수 있다. 버킷을 지운 뒤 남이 같은 이름을 가져가는 일이 없다([S3 문서](https://docs.aws.amazon.com/AmazonS3/latest/userguide/gpbucketnamespaces.html), 2026-03 도입, 추가 비용 없음) |
+| 이름 | `fret-to-harmony-releases` (뒷부분 자동) | |
 | Block all public access | **켬** (기본값) | 빌드 결과는 서버만 읽는다. 공개할 이유가 없다 |
 | Versioning | 끔 | 파일 이름에 커밋 SHA가 들어가 덮어쓸 일이 없다 |
 | Default encryption | SSE-S3 (기본값) | |
@@ -78,16 +81,16 @@ EC2 → Launch instance
 |---|---|---|
 | 이름 | `fret-to-harmony` | |
 | AMI | **Amazon Linux 2023**, 아키텍처 **64-bit (Arm)** | t4g는 ARM. SSM 에이전트가 보통 미리 설치돼 있다 |
-| 인스턴스 유형 | **t4g.micro** | 결정 0006. "프리 티어 사용 가능" 표시가 있는지 확인해 알려 준다 |
+| 인스턴스 유형 | **t4g.micro** | 결정 0006. 서울 온디맨드 Linux $0.0104/시간(콘솔 표시). 유료 계정이라 "프리 티어" 표시는 없다 |
 | Key pair | **Proceed without a key pair** | SSH를 쓰지 않는다. 접속은 SSM Session Manager |
 | Network settings → Firewall | Create security group, 이름 `fret-to-harmony-web` | |
 | ├ Allow SSH traffic | **체크 해제** | 22번을 열지 않는다(결정 0002). 콘솔 기본값이 체크라 꼭 끈다 |
-| └ Allow HTTP traffic from the internet | **체크** | 80번만 연다 |
+| └ Allow HTTP traffic from the internet | **체크** | 80번만 연다. 오른쪽 요약에는 규칙 대신 "새 보안 그룹"으로만 보인다. 규칙은 만든 뒤 인스턴스 → 보안 탭에서 확인한다 |
 | Storage | 8 GiB gp3 (기본값) | |
 | Advanced details → IAM instance profile | **fret-to-harmony-server** | 2단계에서 만든 역할 |
 
 Launch 후:
-1. **Elastic IP**: EC2 → Elastic IPs → Allocate → 만든 IP 선택 → Associate → 인스턴스 `fret-to-harmony`. 이 IP가 사이트 주소다. 서버를 없앨 때는 IP도 **Release**해야 요금이 멈춘다.
+1. **Elastic IP(탄력적 IP)**: EC2 → 네트워크 및 보안 → 탄력적 IP → 할당 → 만든 IP 선택 → Associate → 인스턴스 `fret-to-harmony`. 이 IP가 사이트 주소다. 서버를 없앨 때는 IP도 **Release**해야 요금이 멈춘다.
 2. **SSM 연결 확인** (몇 분 걸릴 수 있다): Systems Manager → Fleet Manager에 인스턴스가 Online으로 보이는지.
 3. **서버 안 확인**: EC2 → 인스턴스 → Connect → Session Manager → Connect. 열린 창에서:
    ```
@@ -98,10 +101,11 @@ Launch 후:
 
 ## 4. OIDC 공급자
 
-IAM → Identity providers → Add provider
+IAM → **ID 제공업체**(Identity providers) → 공급자 추가
 - Provider type: **OpenID Connect**
 - Provider URL: `https://token.actions.githubusercontent.com`
 - Audience: `sts.amazonaws.com`
+- "신뢰할 수 있는 자격 증명 전파" 섹션은 기본값 그대로 둔다
 
 계정마다 한 번만 만든다.
 
