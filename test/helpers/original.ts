@@ -14,7 +14,10 @@ import vm from 'node:vm';
 export const ORIGINAL_TAG = 'v0-original';
 
 /** 시작 표시부터 끝 표시 직전까지 통째로 가져오는 구간 */
-const SECTION = { start: '// ===== core music model =====', end: '// ===== question builders =====' };
+const SECTION = {
+  start: '// ===== core music model =====',
+  end: '// ===== question builders =====',
+};
 
 /** 구간 밖에 흩어진 이론 상수·함수. 줄 시작 문자열로 찾는다. */
 const LINES = [
@@ -94,7 +97,7 @@ export function extractTheorySource(html: string): string {
   if (start < 0 || end < 0 || end < start) throw new Error('원본에서 음악 이론 구간을 찾지 못함');
   const lines = html.split('\n');
   const extra = LINES.map((prefix) => {
-    const found = lines.filter((l) => l.startsWith(prefix));
+    const found = lines.filter((line) => line.startsWith(prefix));
     if (found.length !== 1) throw new Error(`원본에서 '${prefix}' 줄이 ${found.length}개`);
     return found[0];
   });
@@ -102,15 +105,99 @@ export function extractTheorySource(html: string): string {
 }
 
 const EXPORTS = [
-  'LET', 'NAT', 'N', 'ns', 'npc', 'up', 'dbl', 'enh', 'isNat', 'pair', 'spellRoot',
-  'Q', 'IVN', 'chord', 'cStr', 'sym', 'minorish', 'MAJ', 'NMIN', 'scale', 'MAJ_KEYS', 'MIN_KEYS',
-  'DIA7', 'FUNC', 'FKO', 'romSym', 'diatonic', 'INTS', 'intBy', 'ORD_S', 'ORD_F', 'sigOf', 'sigLabel',
-  'tfo', 'tfoMin', 'TEN', 'AVAIL', 'AVOID', 'tenNote', 'INSTR', 'setInst', 'NS', 'pcAt', 'mAt', 'gap', 'baseM',
+  'LET',
+  'NAT',
+  'N',
+  'ns',
+  'npc',
+  'up',
+  'dbl',
+  'enh',
+  'isNat',
+  'pair',
+  'spellRoot',
+  'Q',
+  'IVN',
+  'chord',
+  'cStr',
+  'sym',
+  'minorish',
+  'MAJ',
+  'NMIN',
+  'scale',
+  'MAJ_KEYS',
+  'MIN_KEYS',
+  'DIA7',
+  'FUNC',
+  'FKO',
+  'romSym',
+  'diatonic',
+  'INTS',
+  'intBy',
+  'ORD_S',
+  'ORD_F',
+  'sigOf',
+  'sigLabel',
+  'tfo',
+  'tfoMin',
+  'TEN',
+  'AVAIL',
+  'AVOID',
+  'tenNote',
+  'INSTR',
+  'setInst',
+  'NS',
+  'pcAt',
+  'mAt',
+  'gap',
+  'baseM',
 ];
+
+/**
+ * 원본의 음악 이론 + 문제 생성 구간 전체(저장·화면 코드 직전까지)를 실행한다.
+ * 같은 이름의 함수가 두 번 정의된 곳은 브라우저와 똑같이 뒤 정의가 쓰인다.
+ * Math.random은 setRandom으로 넘긴 함수로 바뀐다.
+ */
+export interface OriginalQuiz {
+  STAGES: {
+    id: string;
+    w: number;
+    t: string | (() => string);
+    inst?: 1;
+    gen: () => unknown;
+    rules: () => string[];
+    traps: () => string[];
+  }[];
+  WORLDS: unknown[];
+  BANK: Record<string, unknown[]>;
+  setInst(k: string): void;
+  makeSet(st: unknown, n: number): unknown[];
+  whyOf(q: unknown, l: string): string;
+  stageKey(st: unknown): string;
+  setRandom(fn: () => number): void;
+}
+
+const QUIZ_END = '// ===== storage =====';
+
+export function loadOriginalQuiz(): OriginalQuiz {
+  const html = readOriginalHtml();
+  const start = html.indexOf(SECTION.start);
+  const end = html.indexOf(QUIZ_END);
+  if (start < 0 || end < 0 || end < start) throw new Error('원본에서 문제 생성 구간을 찾지 못함');
+  const holder = { fn: Math.random };
+  const exported = '({STAGES, WORLDS, BANK, setInst, makeSet, whyOf, stageKey})';
+  const script = `Math.random = () => __holder.fn();\n${html.slice(start, end)}\n;${exported}`;
+  const api = new vm.Script(script, { filename: `${ORIGINAL_TAG}:index.html` }).runInNewContext({
+    __holder: holder,
+  });
+  return Object.assign(api, { setRandom: (fn: () => number) => (holder.fn = fn) }) as OriginalQuiz;
+}
 
 export function loadOriginal(): Original {
   const source = extractTheorySource(readOriginalHtml());
   // 원본 코드는 top-level const라서, 같은 스크립트 끝에서 객체로 묶어 돌려받는다.
   const script = `${source}\n;({${EXPORTS.join(',')}})`;
-  return new vm.Script(script, { filename: `${ORIGINAL_TAG}:index.html` }).runInNewContext({}) as Original;
+  return new vm.Script(script, { filename: `${ORIGINAL_TAG}:index.html` }).runInNewContext(
+    {},
+  ) as Original;
 }

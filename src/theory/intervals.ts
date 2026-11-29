@@ -24,11 +24,16 @@ export const INTERVALS: readonly Interval[] = [
   { semitones: 7, degree: 5, name: '완전5도', tip: '7프렛 규칙과 같은 숫자 7.' },
   { semitones: 8, degree: 6, name: '단6도', tip: '완전5도보다 반음 하나 위.' },
   { semitones: 9, degree: 6, name: '장6도', tip: '옥타브에서 단3도 아래.' },
-  { semitones: 10, degree: 7, name: '단7도', tip: '도미넌트7·마이너7 코드의 7음. 옥타브에서 온음 아래.' },
+  {
+    semitones: 10,
+    degree: 7,
+    name: '단7도',
+    tip: '도미넌트7·마이너7 코드의 7음. 옥타브에서 온음 아래.',
+  },
   { semitones: 11, degree: 7, name: '장7도', tip: 'maj7 코드의 7음. 옥타브에서 반음 아래.' },
   { semitones: 12, degree: 8, name: '완전8도', tip: '옥타브. 같은 음이 높아진 것.' },
 ];
 
 export function intervalBySemitones(semitones: number): Interval | undefined {
-  return INTERVALS.find((x) => x.semitones === semitones);
+  return INTERVALS.find((interval) => interval.semitones === semitones);
 }

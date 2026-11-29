@@ -16,6 +16,10 @@
 2. 그래도 확인되지 않으면 **"추론"**이라고 표시하고, 무엇을 확인하지 못했는지 적는다.
 3. 판단에 필요한데 모르는 것은 사람에게 질문한다. 특히 요구사항, 의도, 음악 이론의 표기 기준처럼 사람이 정해야 하는 것.
 
+## 기준이 바뀌었을 때
+
+사람이 기준이나 전제를 바꾸면(예: "원본과 같을 필요는 없다"), 그 전제가 적힌 곳(SPEC, CLAUDE.md, 체크리스트, 결정 기록, 열린 PR 본문)을 같은 턴에 찾아 고칠 곳을 목록으로 보여 준다. 기획 정본(SPEC)과 결정 기록은 확인을 받고 고친다.
+
 ## 반론을 받았을 때
 
 바로 수긍하지 않는다. 위 순서대로 근거를 확인한 뒤 답한다. 사람이 틀렸으면 그렇다고 말한다. 내가 틀렸으면 무엇이 틀렸는지 기록에 남긴다.
@@ -51,8 +55,9 @@
 ## 코드 기준
 
 - TypeScript로 쓰고 Vite로 빌드한다([결정 0003](docs/decisions/0003-build-and-test.md)).
+- 커밋 전에 `npm run lint`, `npm run format:check`가 통과해야 한다([결정 0005](docs/decisions/0005-lint-format.md)). 린트 규칙을 끄거나 바꿀 때는 0005의 설정 표를 고치고 이유를 적는다.
 - 음악 이론 계산(`src/theory/`)과 문제 생성(`src/quiz/`)은 DOM과 전역 상태에 의존하지 않는 순수 함수로 둔다. 무작위는 시드를 받는 RNG를 인자로 받는다. 2단계 SSR에서 서버와 브라우저 양쪽이 그대로 가져다 쓸 수 있어야 한다.
-- 화면(`src/ui/`)만 DOM을 다룬다.
+- 화면(`src/ui/`)만 DOM을 다룬다. 화면은 자동 테스트가 없으므로 화면을 바꾸는 PR은 [화면 동작 확인 체크리스트](docs/manual-check.md)로 SPEC에 맞게 동작하는지 확인한다. 원본과 같은지는 기준이 아니다.
 - 음악 이론 테스트의 기대값에는 근거(SPEC의 해당 절 또는 외부 출처)를 주석으로 단다.
 
 ## 명령
@@ -63,7 +68,10 @@
 | 테스트 | `npm test` |
 | 테스트 (저장할 때마다) | `npm run test:watch` |
 | 타입 검사 | `npm run typecheck` |
-| 로컬 실행 | T3 이후 추가 |
+| 린트 | `npm run lint` |
+| 포맷 | `npm run format` (검사만: `npm run format:check`) |
+| 로컬 실행 | `npm run dev` |
+| 배포용 빌드 | `npm run build` (→ `dist/`) |
 
-- 원본 동등성 테스트(`test/theory/equivalence.test.ts`)는 `v0-original` 태그에서 원본을 읽는다. 태그가 없으면 `git fetch --tags`.
+- 원본 동등성 테스트(`test/theory/`, `test/quiz/`의 `equivalence.test.ts`)는 `v0-original` 태그에서 원본을 읽는다. 태그가 없으면 `git fetch --tags`.
 - 개발 의존성은 정확한 버전으로 고정하고, 공개된 지 2주가 지난 버전을 고른다.
