@@ -47,7 +47,7 @@ export function createContext(instrument: theory.InstrumentId, random: Random): 
     random,
     randomInt,
     pick(items) {
-      // 원본처럼 빈 배열이어도 난수 하나를 쓴 뒤 오류를 낸다
+      if (items.length === 0) throw new RangeError('빈 배열에서 고를 수 없음');
       return at(items, randomInt(items.length));
     },
     shuffle(items) {
