@@ -53,7 +53,7 @@
 - TypeScript로 쓰고 Vite로 빌드한다([결정 0003](docs/decisions/0003-build-and-test.md)).
 - 커밋 전에 `npm run lint`, `npm run format:check`가 통과해야 한다([결정 0005](docs/decisions/0005-lint-format.md)). 린트 규칙을 끄거나 바꿀 때는 0005의 설정 표를 고치고 이유를 적는다.
 - 음악 이론 계산(`src/theory/`)과 문제 생성(`src/quiz/`)은 DOM과 전역 상태에 의존하지 않는 순수 함수로 둔다. 무작위는 시드를 받는 RNG를 인자로 받는다. 2단계 SSR에서 서버와 브라우저 양쪽이 그대로 가져다 쓸 수 있어야 한다.
-- 화면(`src/ui/`)만 DOM을 다룬다. 화면은 자동 테스트가 없으므로 화면을 바꾸는 PR은 [수동 확인 체크리스트](docs/manual-check.md)로 확인한다.
+- 화면(`src/ui/`)만 DOM을 다룬다. 화면은 자동 테스트가 없으므로 화면을 바꾸는 PR은 [화면 동작 확인 체크리스트](docs/manual-check.md)로 SPEC에 맞게 동작하는지 확인한다. 원본과 같은지는 기준이 아니다.
 - 음악 이론 테스트의 기대값에는 근거(SPEC의 해당 절 또는 외부 출처)를 주석으로 단다.
 
 ## 명령

@@ -60,7 +60,7 @@ CLAUDE.md                 AI 에이전트 작업 규칙
 docs/SPEC.md              기획 정본 (음악 이론 표기 기준 포함)
 docs/decisions/           결정 기록
 docs/ai-log/              세션별 협업 기록
-docs/manual-check.md      화면 수동 확인 체크리스트
+docs/manual-check.md      화면 동작 확인 체크리스트 (SPEC 기준)
 index.html                Vite 진입점 (원본 단일 파일은 v0-original 태그에)
 src/theory/               음악 이론 계산 (TS 순수 함수)
 src/quiz/                 문제 생성 (시드 RNG를 받는 순수 함수)
