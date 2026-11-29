@@ -57,4 +57,13 @@
 
 ## 명령
 
-> T2 이후 채운다. (설치, 테스트, 로컬 실행)
+| 목적 | 명령 |
+|---|---|
+| 설치 | `npm ci` |
+| 테스트 | `npm test` |
+| 테스트 (저장할 때마다) | `npm run test:watch` |
+| 타입 검사 | `npm run typecheck` |
+| 로컬 실행 | T3 이후 추가 |
+
+- 원본 동등성 테스트(`test/theory/equivalence.test.ts`)는 `v0-original` 태그에서 원본을 읽는다. 태그가 없으면 `git fetch --tags`.
+- 개발 의존성은 정확한 버전으로 고정하고, 공개된 지 2주가 지난 버전을 고른다.
