@@ -28,7 +28,7 @@
 | 2 | [결정 기록](docs/decisions/) | 결정마다 검토한 대안, 고른 이유, 감수한 비용, 확인한 근거. 머리말에 **결정한 쪽(사람)과 제안한 쪽(AI)**을 나눠 적었습니다 |
 | 3 | [PR 목록](https://github.com/psh0706/fret-to-harmony/pulls?q=is%3Apr) | PR 설명의 **"사람이 정한 것 / AI가 한 것 / 사람이 확인한 것"** 칸 |
 | 4 | [원본과 지금 비교](https://github.com/psh0706/fret-to-harmony/compare/v0-original...main) | 첫 커밋(`v0-original` 태그)은 원본 그대로입니다. 이후의 모든 변경이 이 비교에 diff로 보입니다 |
-| 5 | [협업 기록](docs/ai-log/) | 작업 세션별로 요청 → AI의 첫 제안 → 사람이 짚은 부분 → 확인한 근거 → 결론. **AI가 틀린 것도 지우지 않고 남깁니다.** 첫 기록: [1단계 계획과 문서 뼈대](docs/ai-log/2026-11-24-phase1.md) |
+| 5 | [협업 기록](docs/ai-log/) | 작업(이슈·PR)별로 요청 → AI의 첫 제안 → 사람이 짚은 부분 → 확인한 근거 → 결론. **AI가 틀린 것도 지우지 않고 남깁니다.** 첫 기록: [1단계 계획과 문서 뼈대](docs/ai-log/2026-11-24-phase1.md) |
 
 ### 기록에서 찾을 수 있는 표시
 
@@ -59,7 +59,7 @@
 CLAUDE.md                 AI 에이전트 작업 규칙
 docs/SPEC.md              기획 정본 (음악 이론 표기 기준 포함)
 docs/decisions/           결정 기록
-docs/ai-log/              세션별 협업 기록
+docs/ai-log/              작업별 협업 기록
 docs/manual-check.md      화면 동작 확인 체크리스트 (SPEC 기준)
 index.html                Vite 진입점 (원본 단일 파일은 v0-original 태그에)
 src/theory/               음악 이론 계산 (TS 순수 함수)
