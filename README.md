@@ -65,6 +65,8 @@ index.html                Vite 진입점 (원본 단일 파일은 v0-original �
 src/theory/               음악 이론 계산 (TS 순수 함수)
 src/quiz/                 문제 생성 (시드 RNG를 받는 순수 함수)
 src/ui/                   화면, 소리, 저장 (DOM은 여기서만)
+src/ui/screens/           홈, 레슨, 문제, 결과 화면
+src/shared/               공통 도우미 (배열 범위 검사 등)
 test/theory/              원본 동등성 테스트, 정답표 테스트
 test/quiz/                문제 생성 원본 동등성 테스트
 test/ui/                  저장 형식 호환 테스트

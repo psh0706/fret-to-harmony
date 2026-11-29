@@ -39,21 +39,21 @@ export const defaultState = (): SaveState => ({
 
 /** 원본처럼 저장된 값을 기본값 위에 덮어쓴다. 악기 값이 이상하면 베이스로. */
 export function loadState(storage: Pick<Storage, 'getItem'> | undefined): SaveState {
-  const s = defaultState();
+  const state = defaultState();
   try {
     const raw = storage?.getItem(STORAGE_KEY);
-    if (raw) Object.assign(s, JSON.parse(raw));
+    if (raw) Object.assign(state, JSON.parse(raw));
   } catch {
     // 저장소를 못 읽으면 기본값으로 시작한다(원본과 같음)
   }
-  if (!Object.hasOwn(INSTRUMENTS, s.inst)) s.inst = 'bass';
-  return s;
+  if (!Object.hasOwn(INSTRUMENTS, state.inst)) state.inst = 'bass';
+  return state;
 }
 
-export function saveState(storage: Pick<Storage, 'setItem'> | undefined, s: SaveState): void {
-  s.updatedAt = Date.now();
+export function saveState(storage: Pick<Storage, 'setItem'> | undefined, state: SaveState): void {
+  state.updatedAt = Date.now();
   try {
-    storage?.setItem(STORAGE_KEY, JSON.stringify(s));
+    storage?.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
     // 저장 실패는 조용히 넘어간다(원본과 같음)
   }
@@ -69,8 +69,8 @@ export interface FxState {
 export function loadFx(storage: Pick<Storage, 'getItem'> | undefined): FxState {
   const fx: FxState = { sol: true, rule: false };
   try {
-    const v = JSON.parse(storage?.getItem(FX_KEY) ?? 'null');
-    if (v) Object.assign(fx, v);
+    const saved: unknown = JSON.parse(storage?.getItem(FX_KEY) ?? 'null');
+    if (saved && typeof saved === 'object') Object.assign(fx, saved);
   } catch {
     // 무시
   }
