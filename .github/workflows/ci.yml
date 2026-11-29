@@ -51,3 +51,6 @@ jobs:
 
       - name: 빌드
         run: npm run build
+
+      - name: 배포 스크립트 테스트
+        run: bash test/deploy/deploy.test.sh
