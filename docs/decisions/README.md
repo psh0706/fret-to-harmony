@@ -9,6 +9,7 @@
 | [0003](0003-build-and-test.md) | 빌드와 테스트: Vite + TypeScript + Vitest (SSR은 2단계에서) | 채택 |
 | [0004](0004-branch-strategy.md) | 브랜치 전략: GitHub Flow + 할 일마다 이슈 | 채택 |
 | [0005](0005-lint-format.md) | 린터와 포매터: ESLint + typescript-eslint + Prettier | 채택 |
+| [0006](0006-aws-setup.md) | AWS 자원 구성: 콘솔로 직접 생성, t4g.micro, 배포 전 승인 | 채택 |
 
 ## 형식
 

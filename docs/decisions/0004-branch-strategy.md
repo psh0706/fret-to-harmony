@@ -57,4 +57,4 @@ CI 통과 필수는 T5(#6)에서 CI가 처음 통과한 뒤 같은 방식으로 
 
 ## 확인하지 못한 것 (추론)
 
-- 공개 저장소에서 GitHub Environments의 배포 전 승인을 무료로 쓸 수 있는지. T6에서 확인한다.
+- ~~공개 저장소에서 GitHub Environments의 배포 전 승인을 무료로 쓸 수 있는지~~ → 쓸 수 있다. [GitHub 문서](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments): 무료 플랜은 공개 저장소에서 필수 승인자 사용 가능 (2026-11-29 확인, [0006](0006-aws-setup.md)에서 채택)

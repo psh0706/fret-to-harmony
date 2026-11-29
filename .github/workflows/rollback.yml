@@ -1,0 +1,51 @@
+# 되돌리기: 서버의 current 링크를 직전 릴리스로 바꾼다. 실행하면 production 승인을 거친다. (결정 0006)
+name: Rollback
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    name: rollback
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: ${{ vars.SITE_URL }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+      SITE_URL: ${{ vars.SITE_URL }}
+    steps:
+      - name: AWS 배포 역할 빌리기 (OIDC)
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: 서버에서 되돌리기 실행 (SSM)
+        run: |
+          command_id=$(aws ssm send-command \
+            --instance-ids "$INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --comment "rollback" \
+            --parameters '{"commands":["/usr/local/bin/fret-to-harmony-rollback"]}' \
+            --query Command.CommandId --output text)
+          status=0
+          aws ssm wait command-executed --command-id "$command_id" --instance-id "$INSTANCE_ID" || status=$?
+          aws ssm get-command-invocation --command-id "$command_id" --instance-id "$INSTANCE_ID" \
+            --query '{Status: Status, Output: StandardOutputContent, Error: StandardErrorContent}' --output yaml
+          exit $status
+
+      - name: 지금 사이트가 내놓는 버전
+        run: |
+          echo "현재 버전: $(curl -fsS -m 5 "$SITE_URL/version.txt")"

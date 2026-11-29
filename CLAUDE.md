@@ -72,7 +72,9 @@
 | 포맷 | `npm run format` (검사만: `npm run format:check`) |
 | 로컬 실행 | `npm run dev` |
 | 배포용 빌드 | `npm run build` (→ `dist/`) |
+| 배포 스크립트 테스트 | `npm run test:deploy` (GNU coreutils 필요. macOS에서는 CI에서 확인) |
 
 - 원본 동등성 테스트(`test/theory/`, `test/quiz/`의 `equivalence.test.ts`)는 `v0-original` 태그에서 원본을 읽는다. 태그가 없으면 `git fetch --tags`.
 - 개발 의존성은 정확한 버전으로 고정하고, 공개된 지 2주가 지난 버전을 고른다.
+- 배포: `main` 머지 → CD(`.github/workflows/cd.yml`)가 검사·빌드 → `production` 환경 승인 대기 → 저장소 주인이 승인하면 S3 업로드와 SSM으로 서버에 배포 → 사이트가 새 `version.txt`를 내놓는지 확인. 되돌리기는 Actions의 Rollback 워크플로(승인 필요). AWS 자원은 [콘솔 작업 안내](docs/deploy/aws-setup.md) 참고.
 - CI(`.github/workflows/ci.yml`)는 위 명령 중 타입 검사, 린트, 포맷 검사, 테스트, 빌드를 PR과 `main` push마다 돌린다. Node 버전은 `.nvmrc`. GitHub Actions는 커밋 SHA로 고정하고 옆에 태그를 주석으로 단다.
