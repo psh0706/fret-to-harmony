@@ -1,6 +1,6 @@
 # 0003. 빌드와 테스트: Vite + TypeScript + Vitest (SSR은 2단계에서)
 
-- 날짜: 2026-11-24 (처음 기록), 2026-11-29 (번들러·TS·SSR 결정 추가)
+- 날짜: 2026-11-24 (처음 기록), 2026-11-29 (번들러·TS·SSR 결정 추가, TypeScript 6.0.3으로 변경)
 - 상태: 채택
 - 결정: 저장소 주인
 - 제안: Claude (대안 비교와 추천)
@@ -56,6 +56,38 @@
 - 배포물이 빌드 결과라서 원본과의 비교는 배포물이 아니라 `src/`에서 해야 한다.
 - 1단계 시간이 40~60분 늘어날 것으로 본다(추론). 시간이 모자라면 화면 모듈(`src/ui/`)은 JS로 두고 TS 전환은 다음 PR로 미룬다.
 - CI에 타입 검사(`tsc --noEmit`)와 빌드 단계가 더해진다.
+
+## 변경 (2026-11-29): TypeScript 7.0.2 → 6.0.3
+
+- 결정: 저장소 주인 / 조사와 측정: Claude
+- 이유: 린터로 ESLint + typescript-eslint를 쓰기로 했다([0005](0005-lint-format.md)). typescript-eslint는 TypeScript `>=4.8.4 <6.1.0`만 지원한다(8.72.2~8.74.0, canary 포함 확인). 억지로 TS 7에 설치하면 ESLint가 typescript-estree 안에서 멈춘다는 보고가 있다.
+
+### 내리기 전에 확인한 것
+
+저장소를 복사한 곳에서 TS 6.0.3으로 바꿔 돌려 봤다.
+
+| 확인 항목 | 결과 |
+|---|---|
+| 타입 검사 | 오류 0건. `tsconfig.json` 수정 없음 |
+| 타입 검사 시간 | TS 7: 0.78초 / TS 6: 0.86초 (`npx` 실행 시간 포함) |
+| 테스트 403개 | 모두 통과. Vitest와 Vite는 tsc 없이 변환하므로 TS 버전과 관계없음 |
+| 배포용 빌드 | 정상 |
+| ESLint(strictTypeChecked) | 정상 동작 |
+
+### 감수한 비용
+
+- TS 7(네이티브 컴파일러)의 속도 이점을 잃는다. 지금 규모에서는 차이가 없고, 2단계에서 코드가 커지면 차이가 날 수 있다(추론).
+- TS 7로 다시 올리는 시점은 다른 프로젝트(typescript-eslint)의 일정에 달려 있다.
+- TS 6의 유지 보수 기간은 확인하지 못했다(추론).
+
+### 다시 올릴 조건
+
+typescript-eslint의 peer dependency 범위에 TypeScript 7이 들어가면 올린다. 올릴 때는 위 표의 항목을 다시 확인한다.
+
+### 근거
+
+- [typescript-eslint 이슈 #12518](https://github.com/typescript-eslint/typescript-eslint/issues/12518): TS 7.0.2와 peer dependency 충돌
+- [ESLint 이슈 #21070](https://github.com/eslint/eslint/issues/21070): ESLint도 typescript-eslint의 TS 7 지원을 기다리는 중
 
 ## 2단계에서 다시 정할 것
 
