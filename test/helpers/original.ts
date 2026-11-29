@@ -108,6 +108,35 @@ const EXPORTS = [
   'tfo', 'tfoMin', 'TEN', 'AVAIL', 'AVOID', 'tenNote', 'INSTR', 'setInst', 'NS', 'pcAt', 'mAt', 'gap', 'baseM',
 ];
 
+/**
+ * 원본의 음악 이론 + 문제 생성 구간 전체(저장·화면 코드 직전까지)를 실행한다.
+ * 같은 이름의 함수가 두 번 정의된 곳은 브라우저와 똑같이 뒤 정의가 쓰인다.
+ * Math.random은 setRandom으로 넘긴 함수로 바뀐다.
+ */
+export interface OriginalQuiz {
+  STAGES: { id: string; w: number; t: string | (() => string); inst?: 1; gen: () => unknown; rules: () => string[]; traps: () => string[] }[];
+  WORLDS: unknown[];
+  BANK: Record<string, unknown[]>;
+  setInst(k: string): void;
+  makeSet(st: unknown, n: number): unknown[];
+  whyOf(q: unknown, l: string): string;
+  stageKey(st: unknown): string;
+  setRandom(fn: () => number): void;
+}
+
+const QUIZ_END = '// ===== storage =====';
+
+export function loadOriginalQuiz(): OriginalQuiz {
+  const html = readOriginalHtml();
+  const start = html.indexOf(SECTION.start);
+  const end = html.indexOf(QUIZ_END);
+  if (start < 0 || end < 0 || end < start) throw new Error('원본에서 문제 생성 구간을 찾지 못함');
+  const holder = { fn: Math.random };
+  const script = `Math.random = () => __holder.fn();\n${html.slice(start, end)}\n;({STAGES, WORLDS, BANK, setInst, makeSet, whyOf, stageKey})`;
+  const api = new vm.Script(script, { filename: `${ORIGINAL_TAG}:index.html` }).runInNewContext({ __holder: holder });
+  return Object.assign(api, { setRandom: (fn: () => number) => (holder.fn = fn) }) as OriginalQuiz;
+}
+
 export function loadOriginal(): Original {
   const source = extractTheorySource(readOriginalHtml());
   // 원본 코드는 top-level const라서, 같은 스크립트 끝에서 객체로 묶어 돌려받는다.
