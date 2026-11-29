@@ -13,6 +13,7 @@
 
 | 항목 | 결정 | 이유 |
 |---|---|---|
+| 계정 | **Sign up for AWS (advanced)로 만든 일반 계정** (아래 추가 결정) | |
 | 자원 만드는 방법 | **AWS 콘솔에서 직접 만들고**, 단계별 안내([docs/deploy/aws-setup.md](../deploy/aws-setup.md))로 기록 | 저장소 주인이 AWS를 익히려고. 코드로 정의(CloudFormation, Terraform)하는 방식은 2단계에 검토 |
 | 인스턴스 | **t4g.micro** (ARM, Graviton2, 2 vCPU, 1 GiB) | 같은 사양의 t3.micro보다 약 20% 저렴. 정적 사이트(앞으로 비슷한 개인 포트폴리오 사이트 하나 더 포함)에는 충분하다고 봄(추론) |
 | 결제 알림 | 월 $15 예산, 실제 80%·예상 100%에서 메일 | 예상 월 비용 약 $10~12에 여유를 둠 |
@@ -28,6 +29,27 @@
 | 배포 후 확인 | CD 마지막에 사이트에 요청해 200과 새 버전 확인 | "명령이 끝났다"가 아니라 "사이트가 응답한다"로 판단 |
 | 서버 접속 | SSH 키 없음. 필요하면 SSM Session Manager | 22번 포트를 열지 않는다 |
 | 디스크 | 기본 8GB gp3 | |
+
+## 추가 결정 (2026-11-29): AWS 계정 가입 방식
+
+저장소 주인이 처음 만든 계정은 **"Sign up for AWS (new)"**(간편 가입)였다. 콘솔 작업 중 안내와 화면이 달라 확인해 보니 다음과 같았다. Claude가 안내 문서를 기존 방식 기준으로 쓰기 전에 계정 종류를 확인하지 않은 것이 원인이다.
+
+| 간편 가입(new)에서 | 이 프로젝트에 미치는 영향 |
+|---|---|
+| 리전은 주소 국가로 배정되고 바꿀 수 없다. 한국은 시드니(ap-southeast-2) | 결정 0001(서울)과 맞지 않는다 |
+| 루트 사용자가 없다(AWS Builder ID가 주인). IAM 콘솔 사용자를 만들 수 없다 | 일반적인 AWS 계정 구조와 다르다 |
+| OIDC 공급자 지원 여부가 문서에 없다 | 결정 0002가 막힐 수 있다 |
+| 고급 기능을 켜면 리전 선택이 되지만 되돌릴 수 없고 지출 상한이 없어진다 | |
+
+| 안 | 내용 |
+|---|---|
+| A | 지금 계정 그대로 시드니 |
+| B | 지금 계정에서 고급 기능 활성화 (되돌릴 수 없음) |
+| **C (채택)** | **"Sign up for AWS (advanced)"로 새 계정을 만든다** |
+
+C를 고른 이유: 실무에서 쓰는 일반적인 계정 구조(루트 + MFA, IAM)를 그대로 익힐 수 있고, 되돌릴 수 없는 선택을 하지 않으며, 서울 리전과 OIDC가 문서대로 동작한다. 서울(ap-northeast-2)은 기본으로 켜져 있고 끌 수 없는 리전이다([AWS 리전 관리](https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-regions.html)). 간편 가입 계정에는 자원을 만들지 않고, 나중에 AWS Settings에서 프로젝트를 닫는다.
+
+근거: [가입 방식 비교](https://docs.aws.amazon.com/accounts/latest/reference/sign-up-for-aws.html), [프로젝트 리전](https://docs.aws.amazon.com/accounts/latest/reference/project-regions.html), [고급 기능 활성화](https://docs.aws.amazon.com/accounts/latest/reference/activate-advanced-features.html), [advanced 가입 절차](https://docs.aws.amazon.com/accounts/latest/reference/getting-started.html)
 
 ## 검토한 대안
 

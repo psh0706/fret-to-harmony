@@ -28,6 +28,13 @@ flowchart LR
 | 5 | 배포 역할 (IAM) | GitHub Actions가 저장된 키 없이 빌려 쓰는 권한 |
 | 6 | GitHub Environment `production` | 배포 직전 승인, 배포에 쓰는 값 |
 
+## 계정 확인 (먼저)
+
+이 문서는 **"Sign up for AWS (advanced)"로 만든 일반 계정** 기준이다([결정 0006](../decisions/0006-aws-setup.md)). 간편 가입("Sign up for AWS (new)", 프로젝트 방식) 계정은 리전을 고를 수 없고 루트 사용자가 없어서 이 문서대로 되지 않는다.
+
+- 가입: https://signin.aws.amazon.com/signup?request_type=register
+- 계정 메뉴(오른쪽 위)에 **Security credentials**가 있고, 리전 선택 메뉴에서 **Asia Pacific (Seoul)**을 고를 수 있으면 맞는 계정이다.
+
 ## 0. 계정 보호
 
 1. **루트 계정 MFA**: 오른쪽 위 계정 이름 → Security credentials → Multi-factor authentication(MFA) → Assign MFA device.
