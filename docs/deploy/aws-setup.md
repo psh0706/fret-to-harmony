@@ -6,6 +6,7 @@
 - 같은 이메일로 AWS Builder ID와 루트 로그인이 함께 걸려 있으면, 같은 브라우저에서 섞어 쓸 때 400 오류가 날 수 있다. 이 계정은 시크릿 창에서 **Sign in with root user**로 로그인한다.
 - 계정 ID, 역할 ARN, 버킷 이름, 인스턴스 ID는 저장소에 적지 않는다. GitHub Environment 변수에만 넣는다(CLAUDE.md).
 - 정책 JSON의 `ACCOUNT_ID`, `BUCKET_NAME`, `INSTANCE_ID`는 붙여 넣을 때 실제 값으로 바꾼다.
+- [`iam/`](iam/)의 JSON은 콘솔에 붙여 넣은 정책의 **참고용 사본**이다. 어떤 코드도 읽지 않고, 콘솔과 자동으로 맞춰지지 않는다. 권한을 바꿀 때는 이 파일을 PR로 먼저 고친 뒤 콘솔에 반영한다. 자동으로 맞추는 방식(IaC)은 2단계에서 검토한다.
 
 ## 전체 그림
 
@@ -69,7 +70,7 @@ IAM → Roles → Create role
 1. Trusted entity: AWS service → Use case **EC2**
 2. 권한: **AmazonSSMManagedInstanceCore** 검색해 체크 (SSM 에이전트가 명령을 받는 데 필요한 AWS 관리형 정책)
 3. 이름: `fret-to-harmony-server` → Create role
-4. 만든 역할 → Add permissions → Create inline policy → JSON 탭에 [`deploy/iam/server-role-s3-read.json`](../../deploy/iam/server-role-s3-read.json) 붙여 넣기 (`BUCKET_NAME` 바꾸기) → 이름 `read-release-archives`
+4. 만든 역할 → Add permissions → Create inline policy → JSON 탭에 [`iam/server-role-s3-read.json`](iam/server-role-s3-read.json) 붙여 넣기 (`BUCKET_NAME` 바꾸기) → 이름 `read-release-archives`
 
 이 역할이 할 수 있는 것: SSM 명령 받기, 버킷의 `releases/` 아래 파일 읽기. 그 외에는 없다.
 
@@ -112,10 +113,10 @@ IAM → **ID 제공업체**(Identity providers) → 공급자 추가
 ## 5. 배포 역할 (GitHub Actions가 빌려 쓰는 권한)
 
 IAM → Roles → Create role
-1. Trusted entity: **Custom trust policy** → [`deploy/iam/deploy-role-trust.json`](../../deploy/iam/deploy-role-trust.json) 붙여 넣기 (`ACCOUNT_ID` 바꾸기)
+1. Trusted entity: **Custom trust policy** → [`iam/deploy-role-trust.json`](iam/deploy-role-trust.json) 붙여 넣기 (`ACCOUNT_ID` 바꾸기)
    - `sub` 조건이 이 저장소의 `production` 환경만 허용한다. 이 저장소는 2026-07-15 이후 만들어져 저장소·소유자 번호가 붙은 형식이다(GitHub API로 확인: `repo:psh0706@47502552/fret-to-harmony@1469025524`).
 2. 권한은 건너뛰고 이름 `fret-to-harmony-deploy` → Create role
-3. 만든 역할 → Add permissions → Create inline policy → JSON에 [`deploy/iam/deploy-role-permissions.json`](../../deploy/iam/deploy-role-permissions.json) 붙여 넣기 (`BUCKET_NAME`, `ACCOUNT_ID`, `INSTANCE_ID` 바꾸기) → 이름 `deploy-fret-to-harmony`
+3. 만든 역할 → Add permissions → Create inline policy → JSON에 [`iam/deploy-role-permissions.json`](iam/deploy-role-permissions.json) 붙여 넣기 (`BUCKET_NAME`, `ACCOUNT_ID`, `INSTANCE_ID` 바꾸기) → 이름 `deploy-fret-to-harmony`
 
 이 역할이 할 수 있는 것: 버킷 `releases/`에 업로드, 이 인스턴스 하나에만 셸 명령 보내기, 명령 결과 읽기.
 
