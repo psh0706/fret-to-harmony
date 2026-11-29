@@ -56,6 +56,7 @@ IAM 역할은 두 개다.
 - [GitHub Actions OIDC 레퍼런스](https://docs.github.com/en/actions/reference/security/oidc): 신뢰 조건을 최소 하나 걸어야 함, 토큰에 만료(`exp`)가 있음
 - [Systems Manager 인스턴스 권한 설정](https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-instance-permissions.html)
 
-## 확인하지 못한 것 (추론)
+## 확인하지 못한 것 (추론) → 2026-11-29 확인
 
-- 고를 AMI에 SSM 에이전트가 기본 설치돼 있는지. 인스턴스를 만들 때 공식 문서로 확인한다.
+- ~~고를 AMI에 SSM 에이전트가 기본 설치돼 있는지~~ → [AWS 문서](https://docs.aws.amazon.com/systems-manager/latest/userguide/ami-preinstalled-agent.html)에 Amazon Linux 2023이 "SSM Agent가 미리 설치돼 있을 가능성이 높은(likely)" AMI로 나온다. AMI 생성 시점에 따라 없을 수 있어 서버를 만든 뒤 `systemctl status amazon-ssm-agent`로 확인한다.
+- 이 저장소의 OIDC 토큰 `sub`는 저장소·소유자 번호가 붙은 형식이다(2026-07-15 이후 만든 저장소). GitHub API(`/actions/oidc/customization/sub`)로 확인: `repo:psh0706@47502552/fret-to-harmony@1469025524`. 신뢰 조건은 이 형식으로 쓴다.

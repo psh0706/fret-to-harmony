@@ -1,0 +1,76 @@
+# 0006. AWS 자원 구성: 콘솔로 직접 생성, t4g.micro, 배포 전 승인
+
+- 날짜: 2026-11-29
+- 상태: 채택
+- 결정: 저장소 주인
+- 제안·조사: Claude
+
+## 배경
+
+[0001](0001-server.md)(EC2 한 대, 서울)과 [0002](0002-deploy.md)(OIDC → S3 → SSM)를 실제로 만들기 전에 정할 것들이다.
+
+## 결정
+
+| 항목 | 결정 | 이유 |
+|---|---|---|
+| 자원 만드는 방법 | **AWS 콘솔에서 직접 만들고**, 단계별 안내([docs/deploy/aws-setup.md](../deploy/aws-setup.md))로 기록 | 저장소 주인이 AWS를 익히려고. 코드로 정의(CloudFormation, Terraform)하는 방식은 2단계에 검토 |
+| 인스턴스 | **t4g.micro** (ARM, Graviton2, 2 vCPU, 1 GiB) | 같은 사양의 t3.micro보다 약 20% 저렴. 정적 사이트(앞으로 비슷한 개인 포트폴리오 사이트 하나 더 포함)에는 충분하다고 봄(추론) |
+| 결제 알림 | 월 $15 예산, 실제 80%·예상 100%에서 메일 | 예상 월 비용 약 $10~12에 여유를 둠 |
+| 배포 전 승인 | GitHub Environment **`production`**, 승인자 = 저장소 주인 | CLAUDE.md의 "배포 실행 전 확인"을 GitHub이 강제하게 한다 |
+| 본인 승인 금지 | 끔 | 머지하는 사람과 승인하는 사람이 같다 |
+| 관리자 우회 | 끔 | 관리자도 승인 없이 배포하지 못하게 |
+| 배포 가능한 브랜치 | `main`만 | |
+| CD 실행 방식 | CD 워크플로 안에서 검사·빌드 → 승인 대기 → 배포 | 배포하는 파일이 방금 검사한 바로 그 파일 |
+| 서버에 남길 이전 버전 | 5개 | 되돌릴 때 링크만 바꾼다 |
+| 되돌리기 | `workflow_dispatch`로 직전 버전 되돌리기 (승인 포함) | 서버 접속 없이 |
+| S3 빌드 결과 | 30일 뒤 자동 삭제 | 비용 |
+| Nginx 캐시 | `index.html`은 `no-cache`, `/assets/*`(내용 해시 이름)는 1년 | [0003](0003-build-and-test.md) |
+| 배포 후 확인 | CD 마지막에 사이트에 요청해 200과 새 버전 확인 | "명령이 끝났다"가 아니라 "사이트가 응답한다"로 판단 |
+| 서버 접속 | SSH 키 없음. 필요하면 SSM Session Manager | 22번 포트를 열지 않는다 |
+| 디스크 | 기본 8GB gp3 | |
+
+## 검토한 대안
+
+### 인스턴스
+
+| | t4g.micro | t3.micro |
+|---|---|---|
+| CPU | ARM (Graviton2) | x86 (Intel) |
+| vCPU / 메모리 | 2 / 1 GiB | 2 / 1 GiB |
+| 시간당 (Vantage, 제3자) | 약 $0.0084 | 약 $0.0104 |
+| 무제한 모드 초과 CPU | vCPU 시간당 $0.04 | vCPU 시간당 $0.05 |
+
+- 둘 다 기본이 무제한 모드다. 24시간 평균 CPU가 기준(t4g.micro는 vCPU당 10%)을 넘으면 넘은 만큼 요금이 붙는다.
+- 크기(micro → small)는 서버를 멈추고 바꿀 수 있지만, CPU 종류(ARM ↔ x86)는 AMI가 달라 서버를 새로 만들어야 한다.
+
+## 예상 비용 (월 약 730시간)
+
+| 항목 | 기준 | 예상 |
+|---|---|---|
+| EC2 t4g.micro | 켜져 있는 시간 | 약 $6 |
+| 공인 IPv4 | 보유 시간당 $0.005 (쓰지 않아도) | 약 $3.7 |
+| EBS 8GB gp3 | GB-월 (서울 단가 미확인, 예시 단가 $0.08로 계산) | 약 $0.7 |
+| S3, 트래픽(월 100GB까지 무료), SSM Run Command, IAM, Budgets 알림 | | 거의 $0 |
+| **합계** | | **약 $10~12** (새 계정 크레딧·무료 한도 제외) |
+
+## 감수한 비용
+
+- 콘솔로 만들면 같은 구성을 다시 만들거나 바뀐 점을 추적하기 어렵다. 안내 문서로 보완한다.
+- t4g는 ARM이라 2단계에서 Docker 이미지가 ARM을 지원해야 한다(Node.js, Nginx, Postgres 공식 이미지는 지원하는 것으로 알고 있음, 추론).
+- 배포마다 승인을 눌러야 한다.
+
+## 확인한 근거
+
+- [AWS T4g](https://aws.amazon.com/ec2/instance-types/t4/): 사양, 기준 CPU 10%, 기본 무제한 모드
+- [AWS 무제한 모드](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-performance-instances-unlimited-mode-concepts.html)
+- [AWS EC2 요금](https://aws.amazon.com/ec2/pricing/on-demand/): 초 단위 과금, 초과 CPU 요금, 월 100GB 무료 트래픽
+- [AWS VPC 요금](https://aws.amazon.com/vpc/pricing/): 공인 IPv4 $0.005/시간
+- [AWS Budgets 요금](https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/): 알림 무료
+- [AWS Systems Manager 요금](https://aws.amazon.com/systems-manager/pricing/): EC2에서 Run Command 무료
+- [GitHub 배포 환경](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments): 무료 플랜은 공개 저장소에서 필수 승인자 사용 가능, 본인 승인 금지 옵션
+- [Vantage t4g.micro](https://instances.vantage.sh/aws/ec2/t4g.micro?region=ap-northeast-2), [t3.micro](https://instances.vantage.sh/aws/ec2/t3.micro?region=ap-northeast-2) (제3자)
+
+## 확인하지 못한 것 (추론)
+
+- 서울 리전의 EC2·EBS 정확한 단가 (AWS 공식 페이지에서 리전별 값을 찾지 못함)
+- 이 계정이 새 계정 프리 플랜(크레딧) 대상인지, 프리 플랜에서 t4g.micro를 고를 수 있는지 → 콘솔에서 확인
