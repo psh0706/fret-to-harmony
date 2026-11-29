@@ -66,23 +66,23 @@ export function stringsOf(inst: InstrumentId): StringInfo[] {
   }));
 }
 
-function stringAt(inst: InstrumentId, s: number): StringInfo {
-  const info = stringsOf(inst)[s];
-  if (info === undefined) throw new RangeError(`${inst}에 ${s}번째 줄이 없음`);
+function stringAt(inst: InstrumentId, stringIndex: number): StringInfo {
+  const info = stringsOf(inst)[stringIndex];
+  if (info === undefined) throw new RangeError(`${inst}에 ${stringIndex}번째 줄이 없음`);
   return info;
 }
 
-export function pcAt(inst: InstrumentId, s: number, fret: number): number {
-  return mod12(stringAt(inst, s).pc + fret);
+export function pcAt(inst: InstrumentId, stringIndex: number, fret: number): number {
+  return mod12(stringAt(inst, stringIndex).pc + fret);
 }
 
-export function midiAt(inst: InstrumentId, s: number, fret: number): number {
-  return stringAt(inst, s).midi + fret;
+export function midiAt(inst: InstrumentId, stringIndex: number, fret: number): number {
+  return stringAt(inst, stringIndex).midi + fret;
 }
 
 /** 두 줄의 개방현 사이 반음 수 */
-export function stringGap(inst: InstrumentId, a: number, b: number): number {
-  return stringAt(inst, b).midi - stringAt(inst, a).midi;
+export function stringGap(inst: InstrumentId, from: number, to: number): number {
+  return stringAt(inst, to).midi - stringAt(inst, from).midi;
 }
 
 export const baseMidi = (inst: InstrumentId): number => INSTRUMENTS[inst].baseMidi;
@@ -96,7 +96,10 @@ export interface Cell {
 export function cells(inst: InstrumentId, pred: (s: number, f: number) => boolean): Cell[] {
   const out: Cell[] = [];
   const n = INSTRUMENTS[inst].strings.length;
-  for (let s = 0; s < n; s++)
-    for (let f = 0; f <= MAX_FRET; f++) if (pred(s, f)) out.push({ s, f });
+  for (let stringIndex = 0; stringIndex < n; stringIndex++) {
+    for (let fret = 0; fret <= MAX_FRET; fret++) {
+      if (pred(stringIndex, fret)) out.push({ s: stringIndex, f: fret });
+    }
+  }
   return out;
 }

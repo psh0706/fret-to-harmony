@@ -46,7 +46,7 @@ export const FLAT_ORDER = ['B', 'E', 'A', 'D', 'G', 'C', 'F'] as const;
 
 /** 근음에서 글자를 하나씩 늘어놓고 반음 수에 맞춰 변화표를 붙인다. */
 export function scale(root: Note, semitones: readonly number[]): Note[] {
-  return semitones.map((s, i) => noteAbove(root, i + 1, s));
+  return semitones.map((semis, i) => noteAbove(root, i + 1, semis));
 }
 
 export interface KeySignature {
@@ -69,6 +69,6 @@ export function keySignatureLabel(type: string, count: number): string {
   const order = type === SHARP ? SHARP_ORDER : FLAT_ORDER;
   return `${type} ${count}개 (${order
     .slice(0, count)
-    .map((x) => x + type)
+    .map((letter) => letter + type)
     .join(' ')})`;
 }

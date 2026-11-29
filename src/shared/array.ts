@@ -6,7 +6,8 @@
  */
 export function at<V>(items: readonly V[], index: number): V {
   const value = items[index];
-  if (value === undefined) throw new RangeError(`범위를 벗어난 위치: ${index} (길이 ${items.length})`);
+  if (value === undefined)
+    throw new RangeError(`범위를 벗어난 위치: ${index} (길이 ${items.length})`);
   return value;
 }
 

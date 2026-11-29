@@ -35,5 +35,5 @@ export const INTERVALS: readonly Interval[] = [
 ];
 
 export function intervalBySemitones(semitones: number): Interval | undefined {
-  return INTERVALS.find((x) => x.semitones === semitones);
+  return INTERVALS.find((interval) => interval.semitones === semitones);
 }
