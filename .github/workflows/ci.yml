@@ -1,0 +1,53 @@
+# CI: PR과 main push마다 타입 검사, 린트, 포맷 검사, 테스트, 빌드를 돌린다. (#6)
+# 액션은 공급망 위험을 줄이려고 커밋 SHA로 고정한다(괄호 안은 그 SHA의 태그).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout (태그 포함)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # 원본 동등성 테스트가 v0-original 태그에서 원본을 읽는다
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Node 설치
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: 의존성 설치
+        run: npm ci
+
+      - name: 타입 검사
+        run: npm run typecheck
+
+      - name: 린트
+        run: npm run lint
+
+      - name: 포맷 검사
+        run: npm run format:check
+
+      - name: 테스트
+        run: npm test
+
+      - name: 빌드
+        run: npm run build
