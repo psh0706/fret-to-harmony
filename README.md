@@ -60,13 +60,16 @@ CLAUDE.md                 AI 에이전트 작업 규칙
 docs/SPEC.md              기획 정본 (음악 이론 표기 기준 포함)
 docs/decisions/           결정 기록
 docs/ai-log/              세션별 협업 기록
-.github/                  PR 템플릿, (T5 이후) CI·CD 워크플로
-index.html                원본 단일 파일 (T3에서 src/로 옮김)
+docs/manual-check.md      화면 수동 확인 체크리스트
+index.html                Vite 진입점 (원본 단일 파일은 v0-original 태그에)
 src/theory/               음악 이론 계산 (TS 순수 함수)
+src/quiz/                 문제 생성 (시드 RNG를 받는 순수 함수)
+src/ui/                   화면, 소리, 저장 (DOM은 여기서만)
 test/theory/              원본 동등성 테스트, 정답표 테스트
+test/quiz/                문제 생성 원본 동등성 테스트
+test/ui/                  저장 형식 호환 테스트
+.github/                  PR 템플릿, (T5 이후) CI·CD 워크플로
 ```
-
-1단계를 마치면 `src/quiz/`(문제 생성), `src/ui/`(화면), `deploy/`가 추가됩니다.
 
 ## 실행 방법
 
@@ -74,11 +77,11 @@ Node.js 22 이상이 필요합니다.
 
 ```bash
 npm ci
-npm test            # 음악 이론 테스트 (원본 동등성 + 정답표)
+npm run dev         # 로컬 실행 (http://localhost:5173/)
+npm test            # 테스트 (원본 동등성 + 정답표 + 저장 형식)
 npm run typecheck   # 타입 검사
+npm run build       # 배포용 빌드 → dist/
 ```
-
-화면을 로컬에서 띄우는 방법은 T3(화면 이관) 이후 추가합니다. 그 전까지는 원본 `index.html`을 브라우저로 열면 됩니다.
 
 ## 어떻게 만들었나
 

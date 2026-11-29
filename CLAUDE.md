@@ -52,7 +52,7 @@
 
 - TypeScript로 쓰고 Vite로 빌드한다([결정 0003](docs/decisions/0003-build-and-test.md)).
 - 음악 이론 계산(`src/theory/`)과 문제 생성(`src/quiz/`)은 DOM과 전역 상태에 의존하지 않는 순수 함수로 둔다. 무작위는 시드를 받는 RNG를 인자로 받는다. 2단계 SSR에서 서버와 브라우저 양쪽이 그대로 가져다 쓸 수 있어야 한다.
-- 화면(`src/ui/`)만 DOM을 다룬다.
+- 화면(`src/ui/`)만 DOM을 다룬다. 화면은 자동 테스트가 없으므로 화면을 바꾸는 PR은 [수동 확인 체크리스트](docs/manual-check.md)로 확인한다.
 - 음악 이론 테스트의 기대값에는 근거(SPEC의 해당 절 또는 외부 출처)를 주석으로 단다.
 
 ## 명령
@@ -63,7 +63,8 @@
 | 테스트 | `npm test` |
 | 테스트 (저장할 때마다) | `npm run test:watch` |
 | 타입 검사 | `npm run typecheck` |
-| 로컬 실행 | T3 이후 추가 |
+| 로컬 실행 | `npm run dev` |
+| 배포용 빌드 | `npm run build` (→ `dist/`) |
 
-- 원본 동등성 테스트(`test/theory/equivalence.test.ts`)는 `v0-original` 태그에서 원본을 읽는다. 태그가 없으면 `git fetch --tags`.
+- 원본 동등성 테스트(`test/theory/`, `test/quiz/`의 `equivalence.test.ts`)는 `v0-original` 태그에서 원본을 읽는다. 태그가 없으면 `git fetch --tags`.
 - 개발 의존성은 정확한 버전으로 고정하고, 공개된 지 2주가 지난 버전을 고른다.
