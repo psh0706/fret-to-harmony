@@ -1,95 +1,110 @@
 /**
- * 문제 객체 만들기. 원본의 mcQ(v2, 오답 설명 포함), bQ, whyOf.
+ * 문제 객체 만들기. 원본의 mcQ(뒤 정의, 오답 설명 포함), bQ, whyOf.
  */
 import type { Cell } from '../theory/index.ts';
 import type { QuizContext } from './context.ts';
-import type { BoardQuestion, Group, Mark, McQuestion, PlayMode, Question, Why } from './types.ts';
+import type {
+  BoardQuestion,
+  ChoiceQuestion,
+  ExplainWrong,
+  Mark,
+  Option,
+  PlayMode,
+  Question,
+  Target,
+} from './types.ts';
 
-export interface McInput {
+interface CommonInput {
   key: string;
   kind?: string;
   prompt: string;
+  explain?: string;
+  play?: readonly number[] | null;
+  playMode?: PlayMode;
+  missCell?: Cell | null;
+  recap?: string;
+}
+
+export interface ChoiceInput extends CommonInput {
   marks?: readonly Mark[] | null;
-  /** 정답 */
-  cor: string;
+  correct: string;
   /** 오답 후보. 중복과 정답은 걸러진다. */
   wrong: readonly string[];
   /** 오답 개수 (기본 3) */
-  nWrong?: number;
-  /** 보기를 이 순서로 고정 (섞지 않음) */
-  keepOrder?: readonly string[];
-  explain?: string;
-  why?: Why;
-  play?: readonly number[] | null;
-  playMode?: PlayMode;
-  ear?: boolean;
-  miss?: Cell | null;
-  recap?: string;
+  wrongCount?: number;
+  /** 보기를 섞지 않고 이 순서로 */
+  fixedOrder?: readonly string[];
+  explainWrong?: ExplainWrong;
+  listening?: boolean;
 }
 
-export function mcQ(ctx: QuizContext, o: McInput): McQuestion {
-  const wrong = [...new Set(o.wrong)].filter((x) => x !== o.cor).slice(0, o.nWrong || 3);
-  const keep = o.keepOrder;
-  const options = keep
-    ? [o.cor, ...wrong]
-        .map((l) => ({ l, ok: l === o.cor }))
-        .sort((a, b) => keep.indexOf(a.l) - keep.indexOf(b.l))
-    : ctx.shuffle([{ l: o.cor, ok: true }, ...wrong.map((l) => ({ l, ok: false }))]);
+const DEFAULT_WRONG_COUNT = 3;
+
+function buildOptions(ctx: QuizContext, input: ChoiceInput): Option[] {
+  const wrong = [...new Set(input.wrong)]
+    .filter((label) => label !== input.correct)
+    .slice(0, input.wrongCount ?? DEFAULT_WRONG_COUNT);
+  const order = input.fixedOrder;
+  if (order) {
+    return [input.correct, ...wrong]
+      .map((label) => ({ label, correct: label === input.correct }))
+      .sort((left, right) => order.indexOf(left.label) - order.indexOf(right.label));
+  }
+  return ctx.shuffle([
+    { label: input.correct, correct: true },
+    ...wrong.map((label) => ({ label, correct: false })),
+  ]);
+}
+
+export function choiceQuestion(ctx: QuizContext, input: ChoiceInput): ChoiceQuestion {
   return {
-    type: 'mc',
-    key: o.key,
-    kind: o.kind || '',
-    prompt: o.prompt,
-    marks: o.marks || null,
-    options,
-    explain: o.explain || '',
-    why: o.why || null,
-    play: o.play || null,
-    playMode: o.playMode || 'mel',
-    ear: !!o.ear,
-    miss: o.miss || null,
-    answer: o.cor,
-    recap: o.recap || o.prompt,
+    type: 'choice',
+    key: input.key,
+    kind: input.kind ?? '',
+    prompt: input.prompt,
+    marks: input.marks ?? null,
+    options: buildOptions(ctx, input),
+    explain: input.explain ?? '',
+    explainWrong: input.explainWrong ?? null,
+    play: input.play ?? null,
+    playMode: input.playMode ?? 'mel',
+    listening: input.listening ?? false,
+    missCell: input.missCell ?? null,
+    answer: input.correct,
+    recap: input.recap ?? input.prompt,
   };
 }
 
-export interface BoardInput {
-  key: string;
-  kind?: string;
-  prompt: string;
+export interface BoardInput extends CommonInput {
   marks?: readonly Mark[];
-  groups: readonly Group[];
-  rowHi?: number;
-  explain?: string;
-  play?: readonly number[] | null;
-  playMode?: PlayMode;
-  miss?: Cell | null;
+  targets: readonly Target[];
+  highlightString?: number;
   answer?: string;
-  recap?: string;
 }
 
-export function bQ(o: BoardInput): BoardQuestion {
+export function boardQuestion(input: BoardInput): BoardQuestion {
   return {
     type: 'board',
-    key: o.key,
-    kind: o.kind || '',
-    prompt: o.prompt,
-    marks: o.marks || [],
-    groups: o.groups,
-    rowHi: o.rowHi,
-    explain: o.explain || '',
-    play: o.play || null,
-    playMode: o.playMode || 'mel',
-    miss: o.miss || null,
-    answer: o.answer || o.groups.map((g) => g.label).join(', '),
-    recap: o.recap || o.prompt,
+    key: input.key,
+    kind: input.kind ?? '',
+    prompt: input.prompt,
+    marks: input.marks ?? [],
+    targets: input.targets,
+    highlightString: input.highlightString,
+    explain: input.explain ?? '',
+    play: input.play ?? null,
+    playMode: input.playMode ?? 'mel',
+    missCell: input.missCell ?? null,
+    answer: input.answer ?? input.targets.map((target) => target.label).join(', '),
+    recap: input.recap ?? input.prompt,
   };
 }
 
-/** 고른 오답 label에 대한 설명. 없으면 빈 문자열. */
-export function whyOf(q: Question, label: string): string {
-  if (q.type !== 'mc' || !q.why) return '';
-  return typeof q.why === 'function' ? q.why(label) || '' : q.why[label] || '';
+/** 고른 오답에 대한 설명. 없으면 빈 문자열. */
+export function explainWrongAnswer(question: Question, label: string): string {
+  if (question.type !== 'choice' || !question.explainWrong) return '';
+  const note = question.explainWrong;
+  return (typeof note === 'function' ? note(label) : note[label]) ?? '';
 }
 
 export const stripTags = (html: string): string => html.replace(/<[^>]+>/g, '');

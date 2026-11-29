@@ -2,9 +2,11 @@
  * 개념 문제 은행. 원본 BANK를 그대로 옮겼다(스크립트로 원본에서 잘라 붙임, 손으로 고치지 않음).
  * 항목: [문제, 정답, 오답 3개, 설명]
  */
-import { mcQ } from './builders.ts';
+import { at } from '../shared/array.ts';
+import { choiceQuestion } from './builders.ts';
 import type { QuizContext } from './context.ts';
-import type { McQuestion } from './types.ts';
+import { bold, para } from './html.ts';
+import type { ChoiceQuestion } from './types.ts';
 
 export type BankItem = readonly [
   question: string,
@@ -504,16 +506,16 @@ export const BANK: Readonly<Record<BankName, readonly BankItem[]>> = {
 };
 
 /** 은행에서 한 문제. 원본 bankQ */
-export function bankQ(c: QuizContext, name: BankName, kind?: string): McQuestion {
-  const b = BANK[name];
-  const i = c.R(b.length);
-  const [q, a, w, ex] = b[i]!;
-  return mcQ(c, {
-    key: `${name}${i}`,
-    kind: kind || '개념',
-    prompt: q,
-    cor: a,
-    wrong: w,
-    explain: `<p>정답: <b>${a}</b></p><p>${ex}</p>`,
+export function conceptQuestion(ctx: QuizContext, bank: BankName, kind = '개념'): ChoiceQuestion {
+  const items = BANK[bank];
+  const index = ctx.randomInt(items.length);
+  const [question, correct, wrong, explanation] = at(items, index);
+  return choiceQuestion(ctx, {
+    key: `${bank}${index}`,
+    kind,
+    prompt: question,
+    correct,
+    wrong,
+    explain: para(`정답: ${bold(correct)}`) + para(explanation),
   });
 }

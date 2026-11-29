@@ -2,16 +2,54 @@
  * 월드와 스테이지. 원본 WORLDS, STAGES, makeSet.
  * 스테이지의 규칙·실수 문구 중 악기에 따라 바뀌는 것은 QuizContext를 받는다.
  */
-import * as T from '../theory/index.ts';
-import { bankQ } from './bank.ts';
+import { lookup } from '../shared/array.ts';
+import * as theory from '../theory/index.ts';
+import { conceptQuestion } from './bank.ts';
 import type { QuizContext } from './context.ts';
-import { EARI, SHAPE } from './explain.ts';
-import { boardChordQ, earChordQ, idQ, spellQ } from './generators/chords.ts';
-import { g11, g12, g13, g14, g15, g16, g17 } from './generators/fretboard.ts';
-import { g62, g63, g64, g72, g73, g74, g82, g83, g84, g85 } from './generators/harmony.ts';
-import { g21, g22, g23, g24, g25 } from './generators/intervals.ts';
-import { g32, g33, g34, g35, g36 } from './generators/scales.ts';
-import { g92, g93 } from './generators/tensions.ts';
+import { INTERVAL_FEELINGS, INTERVAL_SHAPES } from './explain.ts';
+import { table } from './html.ts';
+import {
+  chordQualityFromNotes,
+  chordSpelling,
+  chordTonesOnFretboard,
+  hearChordQuality,
+} from './generators/chords.ts';
+import {
+  accidentalNames,
+  findNoteOnString,
+  fretboardMix,
+  noteOnEveryString,
+  octaveShape,
+  openStringNaturals,
+  referenceFrets,
+} from './generators/fretboard.ts';
+import {
+  chordFunction,
+  chordOfDegree,
+  degreeOfChord,
+  keyOfTwoFive,
+  minorTwoFiveOne,
+  nonDiatonicChord,
+  substituteChord,
+  tritone,
+  twoFiveOneOfKey,
+  twoFiveOneRoots,
+} from './generators/harmony.ts';
+import {
+  countLetters,
+  hearInterval,
+  intervalBetweenNotes,
+  intervalShape,
+  semitonesAndNames,
+} from './generators/intervals.ts';
+import {
+  hearScale,
+  keySignatureQuestion,
+  majorScaleNotes,
+  relativeKeys,
+  scaleOnFretboard,
+} from './generators/scales.ts';
+import { tensionNoteOf, toneTensionOrAvoid } from './generators/tensions.ts';
 import type { Question } from './types.ts';
 
 export interface World {
@@ -49,8 +87,7 @@ export interface Stage {
 }
 
 const none: Lines = () => [];
-const strNames = (c: QuizContext) => T.stringsOf(c.inst).map((s) => s.name);
-const INTS = T.INTERVALS;
+const stringNames = (ctx: QuizContext) => theory.stringsOf(ctx.instrument).map((info) => info.name);
 
 export const STAGES: readonly Stage[] = [
   {
@@ -58,9 +95,9 @@ export const STAGES: readonly Stage[] = [
     w: 1,
     t: '개방현과 자연음',
     inst: true,
-    gen: g11,
-    rules: (c) => [
-      `개방현은 굵은 줄부터 <b>${strNames(c).join(' - ')}</b>`,
+    gen: openStringNaturals,
+    rules: (ctx) => [
+      `개방현은 굵은 줄부터 <b>${stringNames(ctx).join(' - ')}</b>`,
       '<b>B-C, E-F</b> 사이에는 #/♭이 없어요 (1프렛 차이)',
       '나머지 자연음 사이는 2프렛',
     ],
@@ -71,12 +108,12 @@ export const STAGES: readonly Stage[] = [
     w: 1,
     t: '기준 프렛 0·5·7·10·12',
     inst: true,
-    gen: g12,
-    rules: (c) => [
-      c.isGtr()
+    gen: referenceFrets,
+    rules: (ctx) => [
+      ctx.isGuitar
         ? '<b>5프렛</b> = 얇은 쪽 옆 줄 개방현 (G줄만 예외: 4프렛이 B)'
         : '<b>5프렛</b> = 얇은 쪽 옆 줄 개방현 (튜닝할 때 짚는 프렛)',
-      c.isGtr()
+      ctx.isGuitar
         ? '<b>7프렛</b> = 굵은 쪽 옆 줄 개방현 (B줄만 예외: 7프렛은 F#)'
         : '<b>7프렛</b> = 굵은 쪽 옆 줄 개방현',
       '<b>10프렛</b> = 개방현에서 온음 아래',
@@ -89,7 +126,7 @@ export const STAGES: readonly Stage[] = [
     w: 1,
     t: '#/♭ 이름 붙이기',
     inst: true,
-    gen: g13,
+    gen: accidentalNames,
     rules: () => [
       '<b>#</b> = 아래 글자 + # · <b>♭</b> = 위 글자 + ♭',
       '두 이름의 글자는 항상 알파벳 바로 옆 (D#/E♭)',
@@ -105,7 +142,7 @@ export const STAGES: readonly Stage[] = [
     w: 1,
     t: '음 이름 → 위치',
     inst: true,
-    gen: g14,
+    gen: findNoteOnString,
     rules: () => [
       '가장 가까운 기준 프렛(0·5·7·10·12)에서 출발해서 세기',
       '#은 위로 세며, ♭은 아래로 세며 찾으면 편해요',
@@ -117,9 +154,9 @@ export const STAGES: readonly Stage[] = [
     w: 1,
     t: '옥타브',
     inst: true,
-    gen: g15,
-    rules: (c) => [
-      c.isGtr()
+    gen: octaveShape,
+    rules: (ctx) => [
+      ctx.isGuitar
         ? '<b>얇은 쪽 두 줄, +2프렛</b>. B줄을 넘으면 <b>+3</b>'
         : '<b>얇은 쪽 두 줄, +2프렛</b> ("두 줄, 두 칸")',
       '같은 줄 +12프렛도 옥타브',
@@ -129,11 +166,11 @@ export const STAGES: readonly Stage[] = [
   {
     id: '1-6',
     w: 1,
-    t: (c) => (c.isGtr() ? '모든 줄에서 찾기' : '네 점 묶음'),
+    t: (ctx) => (ctx.isGuitar ? '모든 줄에서 찾기' : '네 점 묶음'),
     inst: true,
-    gen: g16,
-    rules: (c) =>
-      c.isGtr()
+    gen: noteOnEveryString,
+    rules: (ctx) =>
+      ctx.isGuitar
         ? [
             '얇은 쪽 한 줄 → <b>−5프렛</b>, G→B줄은 <b>−4</b>',
             '범위 밖이면 ±12',
@@ -151,7 +188,7 @@ export const STAGES: readonly Stage[] = [
     w: 1,
     t: '지판 마스터',
     inst: true,
-    gen: g17,
+    gen: fretboardMix,
     rules: () => ['지금까지의 모든 규칙을 섞어서 내요'],
     traps: () => ['G줄 0~4프렛: G G# A A# B'],
   },
@@ -159,7 +196,7 @@ export const STAGES: readonly Stage[] = [
     id: '2-1',
     w: 2,
     t: '"~도" 세기',
-    gen: g21,
+    gen: countLetters,
     rules: () => [
       '자기 자신이 <b>1</b>, 알파벳 순서대로 세기',
       'A B C D E F G 일곱 글자, 반음이든 온음이든 글자 하나가 한 칸',
@@ -170,11 +207,14 @@ export const STAGES: readonly Stage[] = [
     id: '2-2',
     w: 2,
     t: '반음 수와 음정 이름',
-    gen: g22,
+    gen: semitonesAndNames,
     rules: () => [
       '2·3·6·7도 → <b>장/단</b> (단 = 장 − 반음)',
       '1·4·5·8도 → <b>완전</b>',
-      `<div class="tbl"><table><tr>${INTS.map((x) => `<th>${x.name.replace('도', '')}</th>`).join('')}</tr><tr>${INTS.map((x) => `<td>${x.semitones}</td>`).join('')}</tr></table></div>`,
+      table(
+        theory.INTERVALS.map((interval) => interval.name.replace('도', '')),
+        theory.INTERVALS.map((interval) => String(interval.semitones)),
+      ),
     ],
     traps: () => ['완전5도 = 반음 <b>7</b>, 완전4도 = 반음 <b>5</b>'],
   },
@@ -182,7 +222,7 @@ export const STAGES: readonly Stage[] = [
     id: '2-3',
     w: 2,
     t: '두 음 → 음정',
-    gen: g23,
+    gen: intervalBetweenNotes,
     rules: () => ['① 글자 세기로 "몇 도"', '② 반음 세기로 장/단/완전'],
     traps: () => ['C→E♭도 글자는 C-D-E라서 3도 (단3도)'],
   },
@@ -191,26 +231,26 @@ export const STAGES: readonly Stage[] = [
     w: 2,
     t: '지판 음정 모양',
     inst: true,
-    gen: g24,
-    rules: (c) =>
+    gen: intervalShape,
+    rules: (ctx) =>
       [3, 4, 5, 7, 10, 12]
-        .map((s) => SHAPE[s]!)
-        .concat(c.isGtr() ? ['기타는 G→B줄을 넘으면 +1'] : []),
+        .map((semitones) => lookup(INTERVAL_SHAPES, semitones))
+        .concat(ctx.isGuitar ? ['기타는 G→B줄을 넘으면 +1'] : []),
     traps: () => ['같은 높이에 여러 자리가 있어요. 어느 자리든 정답'],
   },
   {
     id: '2-5',
     w: 2,
     t: '귀로 음정 듣기',
-    gen: g25,
-    rules: () => Object.values(EARI),
+    gen: hearInterval,
+    rules: () => Object.values(INTERVAL_FEELINGS),
     traps: () => ['소리가 꺼져 있으면 설정에서 켜주세요'],
   },
   {
     id: '3-1',
     w: 3,
     t: '스케일 개념',
-    gen: (c) => bankQ(c, 'scale'),
+    gen: (ctx) => conceptQuestion(ctx, 'scale'),
     rules: () => [
       '메이저: <b>온-온-반-온-온-온-반</b>',
       '내추럴 마이너: <b>온-반-온-온-반-온-온</b>',
@@ -222,7 +262,7 @@ export const STAGES: readonly Stage[] = [
     id: '3-2',
     w: 3,
     t: '메이저 스케일 구성음',
-    gen: g32,
+    gen: majorScaleNotes,
     rules: () => ['근음부터 글자를 하나씩 늘어놓고', '온-온-반-온-온-온-반에 맞게 #/♭을 붙여요'],
     traps: () => ['F 메이저 4음은 A#이 아니라 B♭'],
   },
@@ -230,7 +270,7 @@ export const STAGES: readonly Stage[] = [
     id: '3-3',
     w: 3,
     t: '조표',
-    gen: g33,
+    gen: keySignatureQuestion,
     rules: () => [
       '# 붙는 순서: <b>F C G D A E B</b>',
       '♭ 붙는 순서: <b>B E A D G C F</b>',
@@ -243,7 +283,7 @@ export const STAGES: readonly Stage[] = [
     id: '3-4',
     w: 3,
     t: '마이너 스케일과 나란한조',
-    gen: g34,
+    gen: relativeKeys,
     rules: () => [
       '메이저의 <b>6음</b> = 나란한 마이너',
       '마이너의 <b>3음</b> = 나란한 메이저',
@@ -256,7 +296,7 @@ export const STAGES: readonly Stage[] = [
     w: 3,
     t: '지판 스케일',
     inst: true,
-    gen: g35,
+    gen: scaleOnFretboard,
     rules: () => ['온음 = 2프렛, 반음 = 1프렛', '한 줄에서 3~4음 → 얇은 쪽 줄로 넘어가기'],
     traps: () => ['근음보다 높은 음으로, 한 옥타브 안에서'],
   },
@@ -264,7 +304,7 @@ export const STAGES: readonly Stage[] = [
     id: '3-6',
     w: 3,
     t: '귀로 스케일 듣기',
-    gen: g36,
+    gen: hearScale,
     rules: () => ['메이저: 밝게 올라가요', '마이너: 3음에서 어두워져요'],
     traps: none,
   },
@@ -272,7 +312,7 @@ export const STAGES: readonly Stage[] = [
     id: '4-1',
     w: 4,
     t: '3화음 개념',
-    gen: (c) => bankQ(c, 'triad'),
+    gen: (ctx) => conceptQuestion(ctx, 'triad'),
     rules: () => [
       '메이저 4+3 · 마이너 3+4 · 디미니시 3+3 · 오그먼트 4+4 (반음)',
       '글자는 하나씩 건너뛰기: C (D) E (F) G',
@@ -283,7 +323,7 @@ export const STAGES: readonly Stage[] = [
     id: '4-2',
     w: 4,
     t: '메이저·마이너 구성음',
-    gen: (c) => spellQ(c, ['maj', 'min'], '3화음 구성음'),
+    gen: (ctx) => chordSpelling(ctx, ['maj', 'min'], '3화음 구성음'),
     rules: () => ['메이저 = 근음 + 장3도 + 완전5도', '마이너 = 메이저에서 3음만 반음 ♭'],
     traps: () => ['글자는 고정, #/♭은 반음 수에 맞춰요'],
   },
@@ -291,7 +331,7 @@ export const STAGES: readonly Stage[] = [
     id: '4-3',
     w: 4,
     t: '코드 종류 맞히기',
-    gen: (c) => idQ(c, ['maj', 'min', 'dim', 'aug'], '3화음 종류'),
+    gen: (ctx) => chordQualityFromNotes(ctx, ['maj', 'min', 'dim', 'aug'], '3화음 종류'),
     rules: () => ['음 사이 반음 수: 4+3 메이저, 3+4 마이너, 3+3 디미니시, 4+4 오그먼트'],
     traps: none,
   },
@@ -300,19 +340,19 @@ export const STAGES: readonly Stage[] = [
     w: 4,
     t: '지판 코드톤',
     inst: true,
-    gen: (c) => boardChordQ(c, ['maj', 'min'], '지판 3화음'),
+    gen: (ctx) => chordTonesOnFretboard(ctx, ['maj', 'min'], '지판 3화음'),
     rules: () => [
       '장3도: 얇은 쪽 한 줄 −1',
       '단3도: 얇은 쪽 한 줄 −2 (또는 같은 줄 +3)',
       '완전5도: 얇은 쪽 한 줄 +2',
     ],
-    traps: (c) => (c.isGtr() ? ['G→B줄을 넘으면 +1'] : []),
+    traps: (ctx) => (ctx.isGuitar ? ['G→B줄을 넘으면 +1'] : []),
   },
   {
     id: '4-5',
     w: 4,
     t: '귀로 메이저·마이너',
-    gen: (c) => earChordQ(c, ['maj', 'min'], '귀로 듣기'),
+    gen: (ctx) => hearChordQuality(ctx, ['maj', 'min'], '귀로 듣기'),
     rules: () => ['메이저: 밝고 안정', '마이너: 어둡고 차분'],
     traps: none,
   },
@@ -320,7 +360,7 @@ export const STAGES: readonly Stage[] = [
     id: '5-1',
     w: 5,
     t: '4화음 개념',
-    gen: (c) => bankQ(c, 'seventh'),
+    gen: (ctx) => conceptQuestion(ctx, 'seventh'),
     rules: () => [
       'maj7 = 메이저 + 장7도',
       '7 = 메이저 + 단7도',
@@ -334,7 +374,7 @@ export const STAGES: readonly Stage[] = [
     id: '5-2',
     w: 5,
     t: '4화음 구성음',
-    gen: (c) => spellQ(c, ['maj7', 'dom7', 'm7', 'm7b5'], '4화음 구성음'),
+    gen: (ctx) => chordSpelling(ctx, ['maj7', 'dom7', 'm7', 'm7b5'], '4화음 구성음'),
     rules: () => ['3화음을 먼저 만들고 7음 추가', '장7 = 옥타브 반음 아래, 단7 = 옥타브 온음 아래'],
     traps: none,
   },
@@ -342,7 +382,7 @@ export const STAGES: readonly Stage[] = [
     id: '5-3',
     w: 5,
     t: '4화음 종류 맞히기',
-    gen: (c) => idQ(c, ['maj7', 'dom7', 'm7', 'm7b5'], '4화음 종류'),
+    gen: (ctx) => chordQualityFromNotes(ctx, ['maj7', 'dom7', 'm7', 'm7b5'], '4화음 종류'),
     rules: () => ['3화음 부분을 먼저 판단', '근음 → 7음: 장7(11) 또는 단7(10)'],
     traps: none,
   },
@@ -351,15 +391,15 @@ export const STAGES: readonly Stage[] = [
     w: 5,
     t: '지판 4화음',
     inst: true,
-    gen: (c) => boardChordQ(c, ['maj7', 'dom7', 'm7'], '지판 4화음'),
+    gen: (ctx) => chordTonesOnFretboard(ctx, ['maj7', 'dom7', 'm7'], '지판 4화음'),
     rules: () => ['단7도: 얇은 쪽 두 줄, 같은 프렛', '장7도: 얇은 쪽 두 줄 +1'],
-    traps: (c) => (c.isGtr() ? ['G→B줄을 넘으면 +1'] : []),
+    traps: (ctx) => (ctx.isGuitar ? ['G→B줄을 넘으면 +1'] : []),
   },
   {
     id: '5-5',
     w: 5,
     t: '귀로 4화음',
-    gen: (c) => earChordQ(c, ['maj7', 'dom7', 'm7'], '귀로 듣기'),
+    gen: (ctx) => hearChordQuality(ctx, ['maj7', 'dom7', 'm7'], '귀로 듣기'),
     rules: () => ['maj7: 부드럽고 몽환적', '7: 긴장, 어딘가로 가고 싶음', 'm7: 어둡지만 부드러움'],
     traps: none,
   },
@@ -367,7 +407,7 @@ export const STAGES: readonly Stage[] = [
     id: '6-1',
     w: 6,
     t: '다이어토닉 개념',
-    gen: (c) => bankQ(c, 'diatonic'),
+    gen: (ctx) => conceptQuestion(ctx, 'diatonic'),
     rules: () => [
       '품질 순서: <b>maj7 · m7 · m7 · maj7 · 7 · m7 · m7♭5</b>',
       '3화음: I IIm IIIm IV V VIm VIIdim',
@@ -378,7 +418,7 @@ export const STAGES: readonly Stage[] = [
     id: '6-2',
     w: 6,
     t: '키 → 코드',
-    gen: g62,
+    gen: chordOfDegree,
     rules: () => ['키의 스케일을 적고', '각 음에 품질 순서를 붙여요'],
     traps: none,
   },
@@ -386,7 +426,7 @@ export const STAGES: readonly Stage[] = [
     id: '6-3',
     w: 6,
     t: '코드 → 몇 도',
-    gen: g63,
+    gen: degreeOfChord,
     rules: () => ['코드 근음이 스케일 몇 번째 음인지'],
     traps: none,
   },
@@ -394,7 +434,7 @@ export const STAGES: readonly Stage[] = [
     id: '6-4',
     w: 6,
     t: '다이어토닉이 아닌 코드',
-    gen: g64,
+    gen: nonDiatonicChord,
     rules: () => ['근음은 맞아도 품질이 다르면 다이어토닉이 아니에요'],
     traps: none,
   },
@@ -402,7 +442,7 @@ export const STAGES: readonly Stage[] = [
     id: '7-1',
     w: 7,
     t: '기능 개념',
-    gen: (c) => bankQ(c, 'func'),
+    gen: (ctx) => conceptQuestion(ctx, 'func'),
     rules: () => [
       'T = I · IIIm7 · VIm7 (안정)',
       'SD = IIm7 · IVmaj7 (출발)',
@@ -414,7 +454,7 @@ export const STAGES: readonly Stage[] = [
     id: '7-2',
     w: 7,
     t: '코드 → 기능',
-    gen: g72,
+    gen: chordFunction,
     rules: () => ['먼저 몇 도인지 → 기능 그룹'],
     traps: none,
   },
@@ -422,7 +462,7 @@ export const STAGES: readonly Stage[] = [
     id: '7-3',
     w: 7,
     t: '대리 코드',
-    gen: g73,
+    gen: substituteChord,
     rules: () => ['같은 기능 = 구성음을 많이 공유 = 바꿔 쓰기 가능'],
     traps: none,
   },
@@ -430,7 +470,7 @@ export const STAGES: readonly Stage[] = [
     id: '7-4',
     w: 7,
     t: '트라이톤과 해결',
-    gen: g74,
+    gen: tritone,
     rules: () => ['V7의 3음과 7음 = 트라이톤', '3음은 반음 위로, 7음은 반음 아래로 해결'],
     traps: none,
   },
@@ -438,7 +478,7 @@ export const STAGES: readonly Stage[] = [
     id: '8-1',
     w: 8,
     t: '2-5-1 개념',
-    gen: (c) => bankQ(c, 'tfo'),
+    gen: (ctx) => conceptQuestion(ctx, 'tfo'),
     rules: () => [
       '메이저: <b>IIm7 – V7 – Imaj7</b>',
       '마이너: <b>IIm7♭5 – V7 – Im7</b>',
@@ -450,7 +490,7 @@ export const STAGES: readonly Stage[] = [
     id: '8-2',
     w: 8,
     t: '키 → 2-5-1',
-    gen: g82,
+    gen: twoFiveOneOfKey,
     rules: () => ['스케일 2·5·1음 + m7 · 7 · maj7'],
     traps: none,
   },
@@ -458,7 +498,7 @@ export const STAGES: readonly Stage[] = [
     id: '8-3',
     w: 8,
     t: '2-5 → 키 찾기',
-    gen: g83,
+    gen: keyOfTwoFive,
     rules: () => ['V7 근음의 4도 위가 키'],
     traps: none,
   },
@@ -466,7 +506,7 @@ export const STAGES: readonly Stage[] = [
     id: '8-4',
     w: 8,
     t: '마이너 2-5-1',
-    gen: g84,
+    gen: minorTwoFiveOne,
     rules: () => ['IIm7♭5 – V7 – Im7', 'V7은 하모닉 마이너에서 (7음 반음 올림)'],
     traps: none,
   },
@@ -475,15 +515,15 @@ export const STAGES: readonly Stage[] = [
     w: 8,
     t: '지판 2-5-1 근음',
     inst: true,
-    gen: g85,
+    gen: twoFiveOneRoots,
     rules: () => ['근음 4도 위 = 얇은 쪽 한 줄, 같은 프렛'],
-    traps: (c) => (c.isGtr() ? ['G→B줄만 +1'] : []),
+    traps: (ctx) => (ctx.isGuitar ? ['G→B줄만 +1'] : []),
   },
   {
     id: '9-1',
     w: 9,
     t: '텐션 개념',
-    gen: (c) => bankQ(c, 'tension'),
+    gen: (ctx) => conceptQuestion(ctx, 'tension'),
     rules: () => [
       '9 = 2음, 11 = 4음, 13 = 6음 (한 옥타브 위)',
       'maj7: 9 #11 13 · m7: 9 11 · 7: 9 13 + 얼터드',
@@ -494,7 +534,7 @@ export const STAGES: readonly Stage[] = [
     id: '9-2',
     w: 9,
     t: '텐션 음 찾기',
-    gen: g92,
+    gen: tensionNoteOf,
     rules: () => ['근음에서 2·4·6도 위 글자를 찾고', '♭/#은 반음 수로 맞춰요'],
     traps: none,
   },
@@ -502,35 +542,39 @@ export const STAGES: readonly Stage[] = [
     id: '9-3',
     w: 9,
     t: '코드음 · 텐션 · 어보이드',
-    gen: g93,
+    gen: toneTensionOrAvoid,
     rules: () => ['코드음: 1 3 5 7', '어보이드: 코드음 반음 위에 오는 음'],
     traps: none,
   },
 ];
 
 /** 스테이지 제목 */
-export const titleOf = (st: Pick<Stage, 't'>, c: QuizContext): string =>
-  typeof st.t === 'function' ? st.t(c) : st.t;
+export const titleOf = (stage: Pick<Stage, 't'>, ctx: QuizContext): string =>
+  typeof stage.t === 'function' ? stage.t(ctx) : stage.t;
 
 /** 별 기록 키. 악기별 스테이지는 'bass:1-1'처럼 악기를 붙인다. */
-export const stageKey = (st: Pick<Stage, 'id' | 'inst'>, inst: T.InstrumentId): string =>
-  st.inst ? `${inst}:${st.id}` : st.id;
+export const stageKey = (
+  stage: Pick<Stage, 'id' | 'inst'>,
+  instrument: theory.InstrumentId,
+): string => (stage.inst ? `${instrument}:${stage.id}` : stage.id);
+
+const MAX_ATTEMPTS = 400;
+/** 이 횟수부터는 key가 겹쳐도 넣는다 */
+const ALLOW_DUPLICATES_AFTER = 300;
 
 /**
- * 문제 세트. key가 겹치는 문제는 되도록 빼고 n개를 모은다.
- * 400번 시도해도 못 채우면 모인 만큼만 돌려준다(원본 동작). 300번째 시도부터는 겹쳐도 넣는다.
+ * 문제 세트. key가 겹치는 문제는 되도록 빼고 count개를 모은다.
+ * 400번 시도해도 못 채우면 모인 만큼만 돌려준다(원본 동작).
  */
-export function makeSet(st: Pick<Stage, 'gen'>, n: number, c: QuizContext): Question[] {
-  const qs: Question[] = [];
+export function makeSet(stage: Pick<Stage, 'gen'>, count: number, ctx: QuizContext): Question[] {
+  const questions: Question[] = [];
   const keys = new Set<string>();
-  let tries = 0;
-  while (qs.length < n && tries < 400) {
-    tries++;
-    const q = st.gen(c);
-    if (!q) continue;
-    if (keys.has(q.key) && tries < 300) continue;
-    keys.add(q.key);
-    qs.push(q);
+  for (let attempt = 1; questions.length < count && attempt <= MAX_ATTEMPTS; attempt++) {
+    const question = stage.gen(ctx);
+    if (!question) continue;
+    if (keys.has(question.key) && attempt < ALLOW_DUPLICATES_AFTER) continue;
+    keys.add(question.key);
+    questions.push(question);
   }
-  return qs;
+  return questions;
 }

@@ -1,265 +1,337 @@
 /**
- * 월드 3: 스케일. 원본 g32, g33(v2), g34(v2), g35, g36.
+ * 월드 3: 스케일.
+ *
+ * 원본 이름과의 대응: g32 → majorScaleNotes, g33 → keySignatureQuestion,
+ * g34 → relativeKeys, g35 → scaleOnFretboard, g36 → hearScale
  */
-import * as T from '../../theory/index.ts';
-import { bQ, mcQ } from '../builders.ts';
+import { at } from '../../shared/array.ts';
+import * as theory from '../../theory/index.ts';
+import { boardQuestion, choiceQuestion } from '../builders.ts';
 import type { QuizContext } from '../context.ts';
-import { keyOfSigLabel, scLine, scMidis, sigCheck, sigOfLabel } from '../explain.ts';
-import type { BoardQuestion, McQuestion } from '../types.ts';
+import {
+  keySignatureFormula,
+  keySignatureLabelOf,
+  keyWithSignatureLabel,
+  scaleLine,
+  scaleMidis,
+} from '../explain.ts';
+import { bold, para } from '../html.ts';
+import type { BoardQuestion, ChoiceQuestion } from '../types.ts';
 
-const ns = T.noteName;
-const N = T.parseNote;
-const MAJ = T.MAJOR;
-const NMIN = T.NATURAL_MINOR;
-const MAJ_KEYS: readonly string[] = T.MAJOR_KEYS;
-const MIN_KEYS: readonly string[] = T.MINOR_KEYS;
+const name = theory.noteName;
+const parse = theory.parseNote;
+const MAJOR_KEYS: readonly string[] = theory.MAJOR_KEYS;
+const MINOR_KEYS: readonly string[] = theory.MINOR_KEYS;
+const MAJOR_STEPS = '온-온-반-온-온-온-반';
+const MINOR_STEPS = '온-반-온-온-반-온-온';
+const notesString = (notes: readonly theory.Note[]) => notes.map(name).join(' ');
+const isPresent = (value: string | null): value is string => value !== null;
 
-/** 3-2 메이저 스케일 구성음 */
-export function g32(c: QuizContext): McQuestion | undefined {
-  for (let k = 0; k < 50; k++) {
-    const kk = c.pick(MAJ_KEYS);
-    const r = N(kk);
-    const sc = T.scale(r, MAJ);
-    const ex = scLine(
-      sc,
-      '<p>온-온-반-온-온-온-반. 글자는 하나씩만, 같은 글자가 두 번 나오지 않아요.</p>',
-    );
-    if (c.random() < 0.65) {
-      const d = 1 + c.R(6);
-      const n = sc[d]!;
-      const cor = ns(n);
-      const e = T.enharmonic(n);
-      const w = [
-        e ? ns(e) : null,
-        Math.abs(n.acc + 1) <= 1 ? ns({ letter: n.letter, acc: n.acc + 1 }) : null,
-        Math.abs(n.acc - 1) <= 1 ? ns({ letter: n.letter, acc: n.acc - 1 }) : null,
-        ns(sc[(d % 6) + 1]!),
-      ].filter((x): x is string => Boolean(x));
-      return mcQ(c, {
-        key: `sc${kk}-${d}`,
-        kind: '메이저 스케일',
-        prompt: `<b>${kk} 메이저 스케일</b>의 <b>${d + 1}음</b>은?`,
-        cor,
-        wrong: c.shuffle(w),
-        explain: ex,
-        play: scMidis(c, r, MAJ),
-      });
-    }
-    const cor = sc.map(ns).join(' ');
-    const mi = T.scale(r, NMIN).map(ns).join(' ');
-    const bad = sc.slice();
-    const j = 1 + c.R(6);
-    const e = T.enharmonic(bad[j]!);
-    if (!e) continue;
-    bad[j] = e;
-    const w2 = bad.map(ns).join(' ');
-    const bad2 = sc.slice();
-    bad2[3] = T.noteAbove(r, 4, 6);
-    if (T.hasDoubleAccidental(bad2)) continue;
-    return mcQ(c, {
-      key: `scf${kk}`,
-      kind: '메이저 스케일',
-      prompt: `<b>${kk} 메이저 스케일</b>로 맞는 것은?`,
-      cor,
-      wrong: [mi, w2, bad2.map(ns).join(' ')],
-      explain: ex,
-      play: scMidis(c, r, MAJ),
-    });
-  }
-  return undefined;
+/** 같은 글자에서 변화표만 하나 더하거나 뺀 이름 (겹변화표가 되면 빼기) */
+function shiftedAccidental(note: theory.Note, delta: number): string | null {
+  const acc = note.acc + delta;
+  return Math.abs(acc) <= 1 ? name({ letter: note.letter, acc }) : null;
 }
 
-/** 3-3 조표 */
-export function g33(c: QuizContext): McQuestion {
-  const k = c.pick(MAJ_KEYS);
-  const g = T.keySignature(k);
-  const sc = T.scale(N(k), MAJ);
-  const lab = T.keySignatureLabel(g.type, g.count);
-  const accs = sc.filter((n) => n.acc !== 0).map(ns);
-  const ord = g.count
-    ? (g.type === '#' ? T.SHARP_ORDER : T.FLAT_ORDER).slice(0, g.count).map((x) => x + g.type)
-    : [];
-  const order = g.type === '#' ? 'F C G D A E B' : 'B E A D G C F';
-  if (c.random() < 0.55) {
-    const t = g.type || '#';
-    const other = t === '#' ? '♭' : '#';
-    const w = [
-      T.keySignatureLabel(t, Math.max(0, g.count - 1)),
-      T.keySignatureLabel(t, Math.min(6, g.count + 1)),
-      T.keySignatureLabel(other, Math.max(1, g.count)),
-    ];
-    const ex = `<p>① <b>${k} 메이저 스케일</b>을 적어요</p>${scLine(sc)}${
-      g.count
-        ? `<p>② ${g.type}이 붙은 음을 고르면: ${accs.join(' ')} → <b>${g.type} ${g.count}개</b></p><p>③ ${g.type} 붙는 순서(${order})대로 정리하면 <b>${ord.join(' ')}</b></p>`
-        : '<p>② #/♭이 붙은 음이 없어요 → <b>조표 없음</b></p>'
-    }${sigCheck(k)}`;
-    const why = (l: string): string => {
-      const kk = keyOfSigLabel(l);
-      return kk
-        ? `${l}는 <b>${kk} 메이저</b>의 조표예요.`
-        : `${l} 조표를 가진 메이저 키는 이 게임 범위에 없어요.`;
-    };
-    return mcQ(c, {
-      key: `ks${k}`,
-      kind: '조표',
-      prompt: `<b>${k} 메이저</b>의 조표는?`,
-      cor: lab,
-      wrong: w,
-      why,
-      explain: ex,
-      play: scMidis(c, N(k), MAJ),
-    });
-  }
-  const w = c.shuffle(MAJ_KEYS.filter((x) => x !== k)).slice(0, 3);
-  const ex = !g.count
-    ? `<p>조표가 없다 = #/♭ 없이 자연음만 쓰는 키 → <b>C 메이저</b></p>${scLine(sc)}`
-    : `<p>① ${g.type || '#/♭'} 붙는 순서로 ${g.count ? `${g.count}개 세면 <b>${ord.join(' ')}</b>` : '아무것도 없음'}</p>${sigCheck(k).replace('<p>공식:', '<p>② 공식:')}<p>③ ${k} 메이저 스케일로 확인</p>${scLine(sc)}`;
-  const why = (l: string): string => {
-    const kk = l.replace(' 메이저', '');
-    return `${l}의 조표는 <b>${sigOfLabel(kk)}</b>예요. 문제는 ${lab}.`;
-  };
-  return mcQ(c, {
-    key: `kr${k}`,
-    kind: '조표',
-    prompt: `조표가 <b>${lab}</b>인 메이저 키는?`,
-    cor: `${k} 메이저`,
-    wrong: w.map((x) => `${x} 메이저`),
-    why,
-    explain: ex,
-    play: scMidis(c, N(k), MAJ),
+function majorScaleDegree(ctx: QuizContext, key: string, scale: theory.Note[], explain: string) {
+  const degree = 1 + ctx.randomInt(6);
+  const note = at(scale, degree);
+  const enharmonic = theory.enharmonic(note);
+  const wrong = [
+    enharmonic ? name(enharmonic) : null,
+    shiftedAccidental(note, 1),
+    shiftedAccidental(note, -1),
+    name(at(scale, (degree % 6) + 1)),
+  ].filter(isPresent);
+  return choiceQuestion(ctx, {
+    key: `sc${key}-${degree}`,
+    kind: '메이저 스케일',
+    prompt: `${bold(`${key} 메이저 스케일`)}의 ${bold(`${degree + 1}음`)}은?`,
+    correct: name(note),
+    wrong: ctx.shuffle(wrong),
+    explain,
+    play: scaleMidis(ctx, parse(key), theory.MAJOR),
   });
 }
 
-/** 3-4 마이너 스케일과 나란한조 */
-export function g34(c: QuizContext): McQuestion | undefined {
-  const v = c.R(3);
-  if (v === 0) {
-    const k = c.pick(MAJ_KEYS);
-    const sc = T.scale(N(k), MAJ);
-    const cor = ns(sc[5]!) + ' 마이너';
-    const why = (l: string): string => {
-      const m = l.replace(' 마이너', '');
-      const rel = ns(T.scale(N(m), NMIN)[2]!);
-      return `${l}의 나란한 메이저는 <b>${rel} 메이저</b>예요. ${k} 메이저와는 쓰는 음이 달라요.`;
-    };
-    return mcQ(c, {
-      key: `rm${k}`,
-      kind: '나란한조',
-      prompt: `<b>${k} 메이저</b>와 같은 음을 쓰는 마이너 키(나란한조)는?`,
-      cor,
-      wrong: [ns(sc[2]!) + ' 마이너', k + ' 마이너', ns(sc[1]!) + ' 마이너'],
-      why,
-      explain: scLine(
-        sc,
-        `<p>메이저 스케일의 <b>6음</b>에서 시작하면 나란한조 마이너. ${k}의 6음 = <b>${ns(sc[5]!)}</b></p>`,
-      ),
-    });
-  }
-  if (v === 1) {
-    const k = c.pick(MIN_KEYS);
-    const sc = T.scale(N(k), NMIN);
-    const cor = ns(sc[2]!) + ' 메이저';
-    const why = (l: string): string => {
-      const m = l.replace(' 메이저', '');
-      const rel = ns(T.scale(N(m), MAJ)[5]!);
-      return `${l}의 나란한 마이너는 <b>${rel} 마이너</b>예요. ${k} 마이너와는 쓰는 음이 달라요.`;
-    };
-    return mcQ(c, {
-      key: `rM${k}`,
-      kind: '나란한조',
-      prompt: `<b>${k} 마이너</b>와 같은 음을 쓰는 메이저 키는?`,
-      cor,
-      wrong: [k + ' 메이저', ns(sc[4]!) + ' 메이저', ns(sc[5]!) + ' 메이저'],
-      why,
-      explain: scLine(
-        sc,
-        `<p>마이너 스케일의 <b>3음</b>에서 시작하면 나란한 메이저. ${k} 마이너의 3음 = <b>${ns(sc[2]!)}</b></p>`,
-      ),
-    });
-  }
-  for (let k2 = 0; k2 < 40; k2++) {
-    const k = c.pick(MIN_KEYS);
-    const r = N(k);
-    const sc = T.scale(r, NMIN);
-    const d = c.pick([2, 5, 6, 1, 3]);
-    const n = sc[d]!;
-    const maj = T.scale(r, MAJ)[d]!;
-    const e = T.enharmonic(n);
-    const w = [ns(maj), e ? ns(e) : null, ns(sc[(d % 6) + 1]!)].filter((x): x is string =>
-      Boolean(x),
+/** 3-2 메이저 스케일 구성음. 65%는 "n음은?", 나머지는 "맞는 스케일은?" */
+export function majorScaleNotes(ctx: QuizContext): ChoiceQuestion | undefined {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const key = ctx.pick(MAJOR_KEYS);
+    const root = parse(key);
+    const scale = theory.scale(root, theory.MAJOR);
+    const explain = scaleLine(
+      scale,
+      para(`${MAJOR_STEPS}. 글자는 하나씩만, 같은 글자가 두 번 나오지 않아요.`),
     );
-    if (T.hasDoubleAccidental([maj])) continue;
-    const why = (l: string): string =>
-      l === ns(maj)
-        ? `${l}는 ${k} <b>메이저</b> 스케일의 ${d + 1}음이에요. 마이너는 3·6·7음이 반음 낮아요.`
-        : l[0] !== T.LETTERS[n.letter]
-          ? `${d + 1}음의 글자는 <b>${T.LETTERS[n.letter]}</b>여야 해요 (${k}부터 글자 ${d + 1}번째). 같은 높이라도 글자가 다르면 틀린 이름이에요.`
-          : `${l}는 다른 자리 음이에요.`;
-    return mcQ(c, {
-      key: `nm${k}-${d}`,
-      kind: '내추럴 마이너',
-      prompt: `<b>${k} 내추럴 마이너 스케일</b>의 <b>${d + 1}음</b>은?`,
-      cor: ns(n),
-      wrong: w,
-      why,
-      explain: scLine(
-        sc,
-        '<p>온-반-온-온-반-온-온. 같은 근음 메이저보다 3·6·7음이 반음 낮아요.</p>',
-      ),
-      play: scMidis(c, r, NMIN),
+    if (ctx.random() < 0.65) return majorScaleDegree(ctx, key, scale, explain);
+
+    // 틀린 스케일 1: 한 음을 이웃 글자 이름으로 / 틀린 스케일 2: 4음을 반음 올림
+    const misspelled = scale.slice();
+    const j = 1 + ctx.randomInt(6);
+    const enharmonic = theory.enharmonic(at(misspelled, j));
+    if (!enharmonic) continue;
+    misspelled[j] = enharmonic;
+    const raisedFourth = scale.slice();
+    raisedFourth[3] = theory.noteAbove(root, 4, 6);
+    if (theory.hasDoubleAccidental(raisedFourth)) continue;
+    return choiceQuestion(ctx, {
+      key: `scf${key}`,
+      kind: '메이저 스케일',
+      prompt: `${bold(`${key} 메이저 스케일`)}로 맞는 것은?`,
+      correct: notesString(scale),
+      wrong: [
+        notesString(theory.scale(root, theory.NATURAL_MINOR)),
+        notesString(misspelled),
+        notesString(raisedFourth),
+      ],
+      explain,
+      play: scaleMidis(ctx, root, theory.MAJOR),
     });
   }
   return undefined;
 }
 
-/** 3-5 지판 스케일 */
-export function g35(c: QuizContext): BoardQuestion | undefined {
-  for (let k = 0; k < 80; k++) {
-    const s = c.R(Math.min(2, c.NS() - 2));
-    const f = 1 + c.R(7);
-    const m = c.mAt(s, f);
-    const minor = c.random() < 0.35;
-    const semis = minor ? NMIN : MAJ;
-    const r = T.spellRoot(c.pcAt(s, f), minor);
-    const sc = T.scale(r, semis);
-    if (T.hasDoubleAccidental(sc)) continue;
-    const groups = [...semis.slice(1), 12].map((x, i) => ({
-      cells: c.cells((a, b) => c.mAt(a, b) === m + x),
-      label: i === 6 ? ns(r) : ns(sc[i + 1]!),
-    }));
-    if (groups.some((g) => !g.cells.length)) continue;
-    const ty = minor ? '내추럴 마이너' : '메이저';
-    return bQ({
-      key: `bs${s}-${f}-${minor}`,
-      kind: '지판 스케일',
-      prompt: `근음 <b>${ns(r)}</b>에서 <b>${ty} 스케일</b> 나머지 7음을 모두 누르세요 (한 옥타브 위 근음까지)`,
-      marks: [{ s, f, label: ns(r), cls: 'root' }],
-      groups,
-      explain: scLine(
-        [...sc, r],
-        `<p>${minor ? '온-반-온-온-반-온-온' : '온-온-반-온-온-온-반'} · 온음 = 2프렛, 반음 = 1프렛.</p><p>한 줄에서 3~4음 치고 얇은 쪽 줄로 넘어가면 손 이동이 적어요.</p>`,
+function signatureSteps(key: string): string {
+  const { type, count } = theory.keySignature(key);
+  const scale = theory.scale(parse(key), theory.MAJOR);
+  const altered = scale.filter((note) => note.acc !== 0).map(name);
+  const ordered = (type === '#' ? theory.SHARP_ORDER : theory.FLAT_ORDER)
+    .slice(0, count)
+    .map((letter) => letter + type);
+  const order = type === '#' ? 'F C G D A E B' : 'B E A D G C F';
+  const steps = count
+    ? para(`② ${type}이 붙은 음을 고르면: ${altered.join(' ')} → ${bold(`${type} ${count}개`)}`) +
+      para(`③ ${type} 붙는 순서(${order})대로 정리하면 ${bold(ordered.join(' '))}`)
+    : para(`② #/♭이 붙은 음이 없어요 → ${bold('조표 없음')}`);
+  return (
+    para(`① ${bold(`${key} 메이저 스케일`)}을 적어요`) +
+    scaleLine(scale) +
+    steps +
+    keySignatureFormula(key)
+  );
+}
+
+function keyFromSignatureSteps(key: string): string {
+  const { type, count } = theory.keySignature(key);
+  const scale = theory.scale(parse(key), theory.MAJOR);
+  if (!count) {
+    return para(`조표가 없다 = #/♭ 없이 자연음만 쓰는 키 → ${bold('C 메이저')}`) + scaleLine(scale);
+  }
+  const ordered = (type === '#' ? theory.SHARP_ORDER : theory.FLAT_ORDER)
+    .slice(0, count)
+    .map((letter) => letter + type);
+  return (
+    para(`① ${type || '#/♭'} 붙는 순서로 ${count}개 세면 ${bold(ordered.join(' '))}`) +
+    keySignatureFormula(key).replace('<p>공식:', '<p>② 공식:') +
+    para(`③ ${key} 메이저 스케일로 확인`) +
+    scaleLine(scale)
+  );
+}
+
+/** 3-3 조표. 55%는 "키 → 조표", 나머지는 "조표 → 키" */
+export function keySignatureQuestion(ctx: QuizContext): ChoiceQuestion {
+  const key = ctx.pick(MAJOR_KEYS);
+  const { type, count } = theory.keySignature(key);
+  const label = theory.keySignatureLabel(type, count);
+  const play = scaleMidis(ctx, parse(key), theory.MAJOR);
+
+  if (ctx.random() < 0.55) {
+    const sign = type || '#';
+    const other = sign === '#' ? '♭' : '#';
+    return choiceQuestion(ctx, {
+      key: `ks${key}`,
+      kind: '조표',
+      prompt: `${bold(`${key} 메이저`)}의 조표는?`,
+      correct: label,
+      wrong: [
+        theory.keySignatureLabel(sign, Math.max(0, count - 1)),
+        theory.keySignatureLabel(sign, Math.min(6, count + 1)),
+        theory.keySignatureLabel(other, Math.max(1, count)),
+      ],
+      explainWrong: (picked) => {
+        const owner = keyWithSignatureLabel(picked);
+        return owner
+          ? `${picked}는 ${bold(`${owner} 메이저`)}의 조표예요.`
+          : `${picked} 조표를 가진 메이저 키는 이 게임 범위에 없어요.`;
+      },
+      explain: signatureSteps(key),
+      play,
+    });
+  }
+  const otherKeys = ctx.shuffle(MAJOR_KEYS.filter((other) => other !== key)).slice(0, 3);
+  return choiceQuestion(ctx, {
+    key: `kr${key}`,
+    kind: '조표',
+    prompt: `조표가 ${bold(label)}인 메이저 키는?`,
+    correct: `${key} 메이저`,
+    wrong: otherKeys.map((other) => `${other} 메이저`),
+    explainWrong: (picked) => {
+      const pickedKey = picked.replace(' 메이저', '');
+      return `${picked}의 조표는 ${bold(keySignatureLabelOf(pickedKey))}예요. 문제는 ${label}.`;
+    },
+    explain: keyFromSignatureSteps(key),
+    play,
+  });
+}
+
+function relativeMinorOfMajor(ctx: QuizContext): ChoiceQuestion {
+  const key = ctx.pick(MAJOR_KEYS);
+  const scale = theory.scale(parse(key), theory.MAJOR);
+  const sixth = name(at(scale, 5));
+  return choiceQuestion(ctx, {
+    key: `rm${key}`,
+    kind: '나란한조',
+    prompt: `${bold(`${key} 메이저`)}와 같은 음을 쓰는 마이너 키(나란한조)는?`,
+    correct: `${sixth} 마이너`,
+    wrong: [`${name(at(scale, 2))} 마이너`, `${key} 마이너`, `${name(at(scale, 1))} 마이너`],
+    explainWrong: (picked) => {
+      const minorKey = picked.replace(' 마이너', '');
+      const relative = name(at(theory.scale(parse(minorKey), theory.NATURAL_MINOR), 2));
+      return `${picked}의 나란한 메이저는 ${bold(`${relative} 메이저`)}예요. ${key} 메이저와는 쓰는 음이 달라요.`;
+    },
+    explain: scaleLine(
+      scale,
+      para(
+        `메이저 스케일의 ${bold('6음')}에서 시작하면 나란한조 마이너. ` +
+          `${key}의 6음 = ${bold(sixth)}`,
       ),
-      play: scMidis(c, r, semis),
-      answer: [...sc.slice(1), r].map(ns).join(' '),
+    ),
+  });
+}
+
+function relativeMajorOfMinor(ctx: QuizContext): ChoiceQuestion {
+  const key = ctx.pick(MINOR_KEYS);
+  const scale = theory.scale(parse(key), theory.NATURAL_MINOR);
+  const third = name(at(scale, 2));
+  return choiceQuestion(ctx, {
+    key: `rM${key}`,
+    kind: '나란한조',
+    prompt: `${bold(`${key} 마이너`)}와 같은 음을 쓰는 메이저 키는?`,
+    correct: `${third} 메이저`,
+    wrong: [`${key} 메이저`, `${name(at(scale, 4))} 메이저`, `${name(at(scale, 5))} 메이저`],
+    explainWrong: (picked) => {
+      const majorKey = picked.replace(' 메이저', '');
+      const relative = name(at(theory.scale(parse(majorKey), theory.MAJOR), 5));
+      return `${picked}의 나란한 마이너는 ${bold(`${relative} 마이너`)}예요. ${key} 마이너와는 쓰는 음이 달라요.`;
+    },
+    explain: scaleLine(
+      scale,
+      para(
+        `마이너 스케일의 ${bold('3음')}에서 시작하면 나란한 메이저. ` +
+          `${key} 마이너의 3음 = ${bold(third)}`,
+      ),
+    ),
+  });
+}
+
+function naturalMinorDegree(ctx: QuizContext): ChoiceQuestion | undefined {
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const key = ctx.pick(MINOR_KEYS);
+    const root = parse(key);
+    const scale = theory.scale(root, theory.NATURAL_MINOR);
+    const degree = ctx.pick([2, 5, 6, 1, 3]);
+    const note = at(scale, degree);
+    const majorNote = at(theory.scale(root, theory.MAJOR), degree);
+    const enharmonic = theory.enharmonic(note);
+    const wrong = [
+      name(majorNote),
+      enharmonic ? name(enharmonic) : null,
+      name(at(scale, (degree % 6) + 1)),
+    ].filter(isPresent);
+    if (theory.hasDoubleAccidental([majorNote])) continue;
+    const letter = at(theory.LETTERS, note.letter);
+    return choiceQuestion(ctx, {
+      key: `nm${key}-${degree}`,
+      kind: '내추럴 마이너',
+      prompt: `${bold(`${key} 내추럴 마이너 스케일`)}의 ${bold(`${degree + 1}음`)}은?`,
+      correct: name(note),
+      wrong,
+      explainWrong: (picked) => {
+        if (picked === name(majorNote)) {
+          return `${picked}는 ${key} ${bold('메이저')} 스케일의 ${degree + 1}음이에요. 마이너는 3·6·7음이 반음 낮아요.`;
+        }
+        if (!picked.startsWith(letter)) {
+          return (
+            `${degree + 1}음의 글자는 ${bold(letter)}여야 해요 (${key}부터 글자 ${degree + 1}번째). ` +
+            '같은 높이라도 글자가 다르면 틀린 이름이에요.'
+          );
+        }
+        return `${picked}는 다른 자리 음이에요.`;
+      },
+      explain: scaleLine(
+        scale,
+        para(`${MINOR_STEPS}. 같은 근음 메이저보다 3·6·7음이 반음 낮아요.`),
+      ),
+      play: scaleMidis(ctx, root, theory.NATURAL_MINOR),
+    });
+  }
+  return undefined;
+}
+
+/** 3-4 마이너 스케일과 나란한조. 세 종류 중 하나 */
+export function relativeKeys(ctx: QuizContext): ChoiceQuestion | undefined {
+  const variant = ctx.randomInt(3);
+  if (variant === 0) return relativeMinorOfMajor(ctx);
+  if (variant === 1) return relativeMajorOfMinor(ctx);
+  return naturalMinorDegree(ctx);
+}
+
+/** 3-5 지판 스케일: 근음에서 한 옥타브 위 근음까지 7음 */
+export function scaleOnFretboard(ctx: QuizContext): BoardQuestion | undefined {
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const stringIndex = ctx.randomInt(Math.min(2, ctx.stringCount - 2));
+    const fret = 1 + ctx.randomInt(7);
+    const midi = ctx.midiAt(stringIndex, fret);
+    const minor = ctx.random() < 0.35;
+    const steps = minor ? theory.NATURAL_MINOR : theory.MAJOR;
+    const root = theory.spellRoot(ctx.pitchClassAt(stringIndex, fret), minor);
+    const scale = theory.scale(root, steps);
+    if (theory.hasDoubleAccidental(scale)) continue;
+    const targets = [...steps.slice(1), 12].map((semis, i) => ({
+      cells: ctx.findCells((onString, atFret) => ctx.midiAt(onString, atFret) === midi + semis),
+      label: i === 6 ? name(root) : name(at(scale, i + 1)),
+    }));
+    if (targets.some((target) => !target.cells.length)) continue;
+    const scaleName = minor ? '내추럴 마이너' : '메이저';
+    return boardQuestion({
+      key: `bs${stringIndex}-${fret}-${String(minor)}`,
+      kind: '지판 스케일',
+      prompt:
+        `근음 ${bold(name(root))}에서 ${bold(`${scaleName} 스케일`)} ` +
+        '나머지 7음을 모두 누르세요 (한 옥타브 위 근음까지)',
+      marks: [{ s: stringIndex, f: fret, label: name(root), cls: 'root' }],
+      targets,
+      explain: scaleLine(
+        [...scale, root],
+        para(`${minor ? MINOR_STEPS : MAJOR_STEPS} · 온음 = 2프렛, 반음 = 1프렛.`) +
+          para('한 줄에서 3~4음 치고 얇은 쪽 줄로 넘어가면 손 이동이 적어요.'),
+      ),
+      play: scaleMidis(ctx, root, steps),
+      answer: notesString([...scale.slice(1), root]),
     });
   }
   return undefined;
 }
 
 /** 3-6 귀로 스케일 듣기 */
-export function g36(c: QuizContext): McQuestion {
-  const minor = c.random() < 0.5;
-  const r = N(c.pick(['C', 'D', 'E', 'F', 'G', 'A']));
-  const semis = minor ? NMIN : MAJ;
-  return mcQ(c, {
-    key: `es${c.random()}`,
+export function hearScale(ctx: QuizContext): ChoiceQuestion {
+  const minor = ctx.random() < 0.5;
+  const root = parse(ctx.pick(['C', 'D', 'E', 'F', 'G', 'A']));
+  const steps = minor ? theory.NATURAL_MINOR : theory.MAJOR;
+  const options = ['메이저 스케일', '내추럴 마이너 스케일'];
+  return choiceQuestion(ctx, {
+    key: `es${String(ctx.random())}`,
     kind: '귀로 듣기',
     prompt: '이 스케일은?',
-    cor: minor ? '내추럴 마이너 스케일' : '메이저 스케일',
+    correct: minor ? '내추럴 마이너 스케일' : '메이저 스케일',
     wrong: [minor ? '메이저 스케일' : '내추럴 마이너 스케일'],
-    keepOrder: ['메이저 스케일', '내추럴 마이너 스케일'],
-    explain: `<p>정답: <b>${ns(r)} ${minor ? '내추럴 마이너' : '메이저'}</b></p>${scLine(T.scale(r, semis))}<p>3음에서 갈려요. 메이저는 3음이 밝게, 마이너는 어둡게 들려요.</p>`,
-    play: scMidis(c, r, semis),
-    ear: true,
+    fixedOrder: options,
+    explain:
+      para(`정답: ${bold(`${name(root)} ${minor ? '내추럴 마이너' : '메이저'}`)}`) +
+      scaleLine(theory.scale(root, steps)) +
+      para('3음에서 갈려요. 메이저는 3음이 밝게, 마이너는 어둡게 들려요.'),
+    play: scaleMidis(ctx, root, steps),
+    listening: true,
   });
 }

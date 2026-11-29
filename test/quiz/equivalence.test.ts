@@ -7,79 +7,110 @@
  *
  * 원본에서 같은 이름으로 두 번 정의된 함수 11개는 브라우저처럼 뒤 정의가 실행된다.
  * 새 코드는 뒤 정의만 옮겼으므로, 이 테스트가 통과하면 앞 정의를 지워도 동작이 같다는 근거가 된다.
+ *
+ * 새 코드는 읽기 쉽게 필드 이름을 바꿨다. 비교 전에 원본 이름으로 되돌린다(toOriginalShape).
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import * as Q from '../../src/quiz/index.ts';
+import * as Quiz from '../../src/quiz/index.ts';
 import type { InstrumentId } from '../../src/theory/index.ts';
 import { type OriginalQuiz, loadOriginalQuiz } from '../helpers/original.ts';
 
-let O: OriginalQuiz;
+let original: OriginalQuiz;
 beforeAll(() => {
-  O = loadOriginalQuiz();
+  original = loadOriginalQuiz();
 });
 
-const INSTS: InstrumentId[] = ['bass', 'guitar'];
+const INSTRUMENTS: InstrumentId[] = ['bass', 'guitar'];
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 
-interface Comparable {
-  [k: string]: unknown;
+type Plain = Record<string, unknown>;
+
+/** 새 필드 이름 → 원본 필드 이름 */
+function toOriginalShape(question: Quiz.Question): Plain {
+  const { type, options, explainWrong, listening, missCell, targets, highlightString, ...rest } =
+    question as Quiz.Question & Partial<Quiz.ChoiceQuestion> & Partial<Quiz.BoardQuestion>;
+  void explainWrong; // 함수는 아래 normalize에서 실행 결과로 비교한다
+  const shaped: Plain = { ...rest, miss: missCell };
+  if (type === 'choice') {
+    Object.assign(shaped, {
+      type: 'mc',
+      options: options?.map((o) => ({ l: o.label, ok: o.correct })),
+      ear: listening,
+    });
+  } else {
+    Object.assign(shaped, {
+      type: 'board',
+      groups: targets?.map(({ degree, ...target }) => ({ ...target, deg: degree })),
+      rowHi: highlightString,
+    });
+  }
+  return shaped;
 }
 
-/** 함수(why)는 각 오답 보기에 대해 실행한 결과로 바꾸고, 나머지는 JSON으로 비교한다. */
-function normalize(q: unknown, whyOf: (q: unknown, l: string) => string): Comparable | null {
-  if (!q) return null;
-  const obj = JSON.parse(JSON.stringify(q, (k, v) => (k === 'why' ? undefined : v))) as Comparable;
-  const options = (obj.options as { l: string; ok: boolean }[] | undefined) ?? [];
-  if (obj.type === 'mc') obj.whyTexts = options.filter((o) => !o.ok).map((o) => whyOf(q, o.l));
-  return obj;
+/** JSON으로 비교하고, 오답 설명 함수는 각 오답 보기에 대해 실행한 결과로 바꾼다 */
+function normalize(question: unknown, explain: (label: string) => string): Plain | null {
+  if (!question) return null;
+  const plain = JSON.parse(JSON.stringify(question, (k, v) => (k === 'why' ? undefined : v)));
+  const options = (plain.options ?? []) as { l: string; ok: boolean }[];
+  if (plain.type === 'mc') plain.whyTexts = options.filter((o) => !o.ok).map((o) => explain(o.l));
+  return plain;
 }
+
+const normalizeOurs = (question: Quiz.Question | undefined) =>
+  question
+    ? normalize(toOriginalShape(question), (label) => Quiz.explainWrongAnswer(question, label))
+    : null;
+const normalizeTheirs = (question: unknown) =>
+  normalize(question, (label) => original.whyOf(question, label));
 
 describe('스테이지 목록이 원본과 같다', () => {
-  it('개수, id, 월드, 악기별 여부', () => {
-    expect(Q.STAGES.map((s) => [s.id, s.w, !!s.inst])).toEqual(
-      O.STAGES.map((s) => [s.id, s.w, !!s.inst]),
-    );
-    expect(JSON.parse(JSON.stringify(Q.WORLDS))).toEqual(JSON.parse(JSON.stringify(O.WORLDS)));
-    expect(JSON.parse(JSON.stringify(Q.BANK))).toEqual(JSON.parse(JSON.stringify(O.BANK)));
+  it('개수, id, 월드, 악기별 여부, 월드 설명, 개념 문제 은행', () => {
+    const summary = (stages: { id: string; w: number; inst?: unknown }[]) =>
+      stages.map((s) => [s.id, s.w, Boolean(s.inst)]);
+    expect(summary([...Quiz.STAGES])).toEqual(summary(original.STAGES));
+    expect(JSON.parse(JSON.stringify(Quiz.WORLDS))).toEqual(JSON.parse(JSON.stringify(original.WORLDS)));
+    expect(JSON.parse(JSON.stringify(Quiz.BANK))).toEqual(JSON.parse(JSON.stringify(original.BANK)));
   });
 
-  it.each(INSTS)('%s: 제목, 규칙, 자주 하는 실수, 별 기록 키', (inst) => {
-    O.setInst(inst);
-    const c = Q.createContext(inst, Math.random);
-    Q.STAGES.forEach((st, i) => {
-      const o = O.STAGES[i]!;
-      expect(Q.titleOf(st, c), st.id).toBe(typeof o.t === 'function' ? o.t() : o.t);
-      expect(st.rules(c), st.id).toEqual(o.rules());
-      expect(st.traps(c), st.id).toEqual(o.traps());
-      expect(Q.stageKey(st, inst), st.id).toBe(O.stageKey(o));
+  it.each(INSTRUMENTS)('%s: 제목, 규칙, 자주 하는 실수, 별 기록 키', (instrument) => {
+    original.setInst(instrument);
+    const ctx = Quiz.createContext(instrument, Math.random);
+    Quiz.STAGES.forEach((stage, i) => {
+      const theirs = original.STAGES[i]!;
+      const theirTitle = typeof theirs.t === 'function' ? theirs.t() : theirs.t;
+      expect(Quiz.titleOf(stage, ctx), stage.id).toBe(theirTitle);
+      expect(stage.rules(ctx), stage.id).toEqual(theirs.rules());
+      expect(stage.traps(ctx), stage.id).toEqual(theirs.traps());
+      expect(Quiz.stageKey(stage, instrument), stage.id).toBe(original.stageKey(theirs));
     });
   });
 });
 
-describe.each(INSTS)('%s: 같은 시드면 원본과 같은 문제', (inst) => {
-  it.each(Q.STAGES.map((st, i) => [st.id, i] as const))('%s', (_, i) => {
-    O.setInst(inst);
+const stageCases = Quiz.STAGES.map((stage, i) => [stage.id, i] as const);
+
+describe.each(INSTRUMENTS)('%s: 같은 시드면 원본과 같은 문제', (instrument) => {
+  it.each(stageCases)('%s', (_, i) => {
+    original.setInst(instrument);
     for (const seed of SEEDS) {
-      const theirsRandom = Q.seeded(seed);
-      O.setRandom(theirsRandom);
-      const theirs = normalize(O.STAGES[i]!.gen(), O.whyOf);
-      const c = Q.createContext(inst, Q.seeded(seed));
-      const ours = normalize(Q.STAGES[i]!.gen(c), (q, l) => Q.whyOf(q as Q.Question, l));
+      const theirRandom = Quiz.seeded(seed);
+      original.setRandom(theirRandom);
+      const theirs = normalizeTheirs(original.STAGES[i]!.gen());
+      const ctx = Quiz.createContext(instrument, Quiz.seeded(seed));
+      const ours = normalizeOurs(Quiz.STAGES[i]!.gen(ctx));
       expect(ours, `시드 ${seed}`).toEqual(theirs);
-      expect(c.random(), `시드 ${seed}: 난수 사용 횟수`).toBe(theirsRandom());
+      expect(ctx.random(), `시드 ${seed}: 난수 사용 횟수`).toBe(theirRandom());
     }
   });
 });
 
-describe.each(INSTS)('%s: 문제 세트(makeSet 10문제)가 원본과 같다', (inst) => {
-  it.each(Q.STAGES.map((st, i) => [st.id, i] as const))('%s', (_, i) => {
-    O.setInst(inst);
+describe.each(INSTRUMENTS)('%s: 문제 세트(makeSet 10문제)가 원본과 같다', (instrument) => {
+  it.each(stageCases)('%s', (_, i) => {
+    original.setInst(instrument);
     for (const seed of [101, 202, 303]) {
-      O.setRandom(Q.seeded(seed));
-      const theirs = O.makeSet(O.STAGES[i], 10).map((q) => normalize(q, O.whyOf));
-      const ours = Q.makeSet(Q.STAGES[i]!, 10, Q.createContext(inst, Q.seeded(seed))).map((q) =>
-        normalize(q, (x, l) => Q.whyOf(x as Q.Question, l)),
-      );
+      original.setRandom(Quiz.seeded(seed));
+      const theirs = original.makeSet(original.STAGES[i], 10).map(normalizeTheirs);
+      const ctx = Quiz.createContext(instrument, Quiz.seeded(seed));
+      const ours = Quiz.makeSet(Quiz.STAGES[i]!, 10, ctx).map(normalizeOurs);
       expect(ours, `시드 ${seed}`).toEqual(theirs);
     }
   });

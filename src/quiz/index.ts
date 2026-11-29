@@ -4,4 +4,4 @@ export * from './context.ts';
 export * from './builders.ts';
 export * from './bank.ts';
 export * from './stages.ts';
-export { qName } from './generators/fretboard.ts';
+export { nameThePosition } from './generators/fretboard.ts';
