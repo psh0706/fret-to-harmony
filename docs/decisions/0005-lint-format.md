@@ -33,7 +33,7 @@ Claude는 B를 추천했다. TS 7을 유지할 수 있고 도구가 하나라는
 
 | 항목 | 값 | 이유 |
 |---|---|---|
-| 한 줄 길이 | 100자 (Prettier `printWidth`) | 저장소 주인 결정. 긴 HTML 템플릿을 쪼개게 한다 |
+| 한 줄 길이 | 100자 (Prettier `printWidth` + ESLint `max-len`) | 저장소 주인 결정. Prettier는 긴 문자열 템플릿을 자르지 않아서 `max-len`으로 템플릿까지 검사한다. 일반 문자열(문제 은행 문장 같은 데이터)은 예외. `max-len`은 ESLint 8.53부터 폐기 예정이고 11.0까지 제공된다. 그 뒤에는 `@stylistic/eslint-plugin`으로 옮긴다 |
 | 따옴표 | 작은따옴표 | 기존 코드와 같게 |
 | ESLint 기본 규칙 | `@eslint/js` recommended + typescript-eslint `strictTypeChecked`, `stylisticTypeChecked` | |
 | 이름 | `id-length` 최소 2자(반복 변수 `i j k n`, 무시용 `_` 예외), `naming-convention` | 원본의 한 글자 이름을 없앤다 |

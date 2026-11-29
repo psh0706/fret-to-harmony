@@ -33,6 +33,12 @@ export default tseslint.config(
       'max-depth': ['error', 3],
       'max-lines-per-function': ['error', { max: 60, skipBlankLines: true, skipComments: true }],
       'max-params': ['error', 4],
+      // Prettier는 긴 문자열 템플릿을 자르지 않는다. 100자 제한을 템플릿에도 건다.
+      // 일반 문자열(문제 은행 문장 등 데이터)은 예외. max-len은 ESLint 11까지 제공된다.
+      'max-len': [
+        'error',
+        { code: 100, ignoreStrings: true, ignoreUrls: true, ignoreRegExpLiterals: true },
+      ],
     },
   },
   {
