@@ -25,25 +25,42 @@ const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 
 type Plain = Record<string, unknown>;
 
+const toOriginalCell = (cell: { string: number; fret: number } | null) =>
+  cell ? { s: cell.string, f: cell.fret } : null;
+const toOriginalMarks = (marks: readonly Quiz.Mark[] | null) =>
+  marks?.map((mark) => ({ ...toOriginalCell(mark), label: mark.label, cls: mark.style })) ?? null;
+/** 원본의 재생 방식 이름은 'mel' */
+const toOriginalPlayMode = (mode: Quiz.PlayMode) => (mode === 'melody' ? 'mel' : mode);
+
 /** 새 필드 이름 → 원본 필드 이름. 오답 설명 함수는 normalize에서 실행 결과로 비교한다. */
 function toOriginalShape(question: Quiz.Question): Plain {
+  const common = {
+    miss: toOriginalCell(question.missCell),
+    playMode: toOriginalPlayMode(question.playMode),
+  };
   if (question.type === 'choice') {
     // explainWrong은 함수라서 구조 분해로 빼고, normalize에서 실행 결과로 비교한다
-    const { options, explainWrong, listening, missCell, ...rest } = question;
+    const { options, explainWrong, listening, missCell, marks, ...rest } = question;
     return {
       ...rest,
+      ...common,
       type: 'mc',
+      marks: toOriginalMarks(marks),
       options: options.map((option) => ({ l: option.label, ok: option.correct })),
       ear: listening,
-      miss: missCell,
     };
   }
-  const { targets, highlightString, missCell, ...rest } = question;
+  const { targets, highlightString, missCell, marks, ...rest } = question;
   return {
     ...rest,
-    groups: targets.map(({ degree, ...target }) => ({ ...target, deg: degree })),
+    ...common,
+    marks: toOriginalMarks(marks),
+    groups: targets.map(({ degree, cells, label }) => ({
+      cells: cells.map(toOriginalCell),
+      label,
+      deg: degree,
+    })),
     rowHi: highlightString,
-    miss: missCell,
   };
 }
 
@@ -68,9 +85,9 @@ const normalizeTheirs = (question: unknown) =>
 
 describe('스테이지 목록이 원본과 같다', () => {
   it('개수, id, 월드, 악기별 여부, 월드 설명, 개념 문제 은행', () => {
-    const summary = (stages: { id: string; w: number; inst?: unknown }[]) =>
-      stages.map((stage) => [stage.id, stage.w, Boolean(stage.inst)]);
-    expect(summary([...Quiz.STAGES])).toEqual(summary(original.STAGES));
+    const ours = Quiz.STAGES.map((stage) => [stage.id, stage.world, Boolean(stage.perInstrument)]);
+    const theirs = original.STAGES.map((stage) => [stage.id, stage.w, Boolean(stage.inst)]);
+    expect(ours).toEqual(theirs);
     expect(JSON.parse(JSON.stringify(Quiz.WORLDS))).toEqual(
       JSON.parse(JSON.stringify(original.WORLDS)),
     );

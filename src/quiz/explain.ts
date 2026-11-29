@@ -123,14 +123,14 @@ export function crossesGToB(ctx: QuizContext, from: number, to: number): boolean
 
 /** 기준 자리에서 본 상대 위치: '얇은 쪽 1줄, +2프렛' */
 export function relativePosition(ctx: QuizContext, origin: theory.Cell, cell: theory.Cell): string {
-  const stringDiff = cell.s - origin.s;
+  const stringDiff = cell.string - origin.string;
   let side = '같은 줄';
   if (stringDiff > 0) side = `얇은 쪽 ${stringDiff}줄`;
   if (stringDiff < 0) side = `굵은 쪽 ${-stringDiff}줄`;
-  const crossNote = crossesGToB(ctx, origin.s, cell.s)
+  const crossNote = crossesGToB(ctx, origin.string, cell.string)
     ? ` ${small('(B줄을 넘어서 1칸 차이)')}`
     : '';
-  return `${side}, ${signed(cell.f - origin.f)}프렛${crossNote}`;
+  return `${side}, ${signed(cell.fret - origin.fret)}프렛${crossNote}`;
 }
 
 /** 반음 수 → 지판 모양 */
@@ -161,7 +161,8 @@ export function positionList(
 ): string {
   return bulletList(
     cells.map(
-      (cell) => `${ctx.stringName(cell.s)} ${cell.f}프렛 · ${relativePosition(ctx, origin, cell)}`,
+      (cell) =>
+        `${ctx.stringName(cell.string)} ${cell.fret}프렛 · ${relativePosition(ctx, origin, cell)}`,
     ),
   );
 }

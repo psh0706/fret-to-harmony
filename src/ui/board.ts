@@ -33,7 +33,7 @@ function columnWidths(): string {
 const STRING_THICKNESS = { guitar: [3.2, 2.7, 2.2, 1.6, 1.3, 1], bass: [4, 3.2, 2.5, 1.9] };
 
 function cellHtml(ctx: QuizContext, stringIndex: number, fret: number, options: BoardOptions) {
-  const placed = options.marks?.find((mark) => mark.s === stringIndex && mark.f === fret);
+  const placed = options.marks?.find((mark) => mark.string === stringIndex && mark.fret === fret);
   const thickness = at(STRING_THICKNESS[ctx.instrument], stringIndex);
   const classes = [
     'cell',
@@ -43,9 +43,9 @@ function cellHtml(ctx: QuizContext, stringIndex: number, fret: number, options: 
   ].join('');
   return (
     `<button type="button" class="${classes}" style="--th:${thickness}px" ` +
-    `data-s="${stringIndex}" data-f="${fret}" ` +
+    `data-string="${stringIndex}" data-fret="${fret}" ` +
     `aria-label="${ctx.stringName(stringIndex)} ${fret}프렛">` +
-    `${placed ? markHtml(placed.label, placed.cls) : ''}</button>`
+    `${placed ? markHtml(placed.label, placed.style) : ''}</button>`
   );
 }
 
@@ -81,10 +81,12 @@ export function boardHtml(ctx: QuizContext, options: BoardOptions = {}): string 
 
 export function setMark(
   root: ParentNode,
-  cell: { s: number; f: number },
+  cell: { string: number; fret: number },
   label: string,
   style: string,
 ): void {
-  const element = root.querySelector(`.cell[data-s="${cell.s}"][data-f="${cell.f}"]`);
+  const element = root.querySelector(
+    `.cell[data-string="${cell.string}"][data-fret="${cell.fret}"]`,
+  );
   if (element) element.innerHTML = markHtml(label, style);
 }

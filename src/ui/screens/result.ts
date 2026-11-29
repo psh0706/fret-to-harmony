@@ -47,14 +47,14 @@ export function renderResult(game: Game): void {
   appRoot().innerHTML =
     '<div class="bar"><button type="button" class="back" id="home">← 홈</button>' +
     `<span class="st"><span>${game.stage.id}</span>` +
-    `${titleOf(game.stage, quizContext())}</span></div>\n` +
-    '  <div class="card result">' +
+    `${titleOf(game.stage, quizContext())}</span></div>` +
+    '<div class="card result">' +
     `<div class="big">${game.score}` +
     `<span class="muted" style="font-size:.45em"> / ${total}</span></div>` +
-    `<div class="stars">${starsHtml(stars)}</div>\n` +
-    `  <p>${message(stars, game.isReview)}</p>\n` +
-    `  ${wrongListHtml(game)}\n` +
-    '  <div class="row"><button type="button" class="btn ghost" id="again">다시 하기</button>' +
+    `<div class="stars">${starsHtml(stars)}</div>` +
+    `<p>${message(stars, game.isReview)}</p>` +
+    wrongListHtml(game) +
+    '<div class="row"><button type="button" class="btn ghost" id="again">다시 하기</button>' +
     `${nextButton}</div></div>`;
   onClick(query('#home'), () => {
     navigate().home();

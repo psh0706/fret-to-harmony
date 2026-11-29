@@ -164,12 +164,12 @@ export function intervalShape(ctx: QuizContext): BoardQuestion | undefined {
     if (!cells.length) continue;
     const pc = ctx.pitchClassAt(stringIndex, fret);
     const topPc = (pc + interval.semitones) % 12;
-    const root = { s: stringIndex, f: fret };
+    const root = { string: stringIndex, fret: fret };
     return boardQuestion({
       key: `i${stringIndex}-${fret}-${interval.semitones}`,
       kind: '지판 음정 모양',
       prompt: `근음 ${bold(theory.pcPairName(pc))}에서 ${bold(`${interval.name} 위`)}를 누르세요`,
-      marks: [{ ...root, label: at(theory.SHARP_NAMES, pc), cls: 'root' }],
+      marks: [{ ...root, label: at(theory.SHARP_NAMES, pc), style: 'root' }],
       targets: [{ cells, label: at(theory.SHARP_NAMES, topPc) }],
       explain:
         para(
@@ -179,7 +179,7 @@ export function intervalShape(ctx: QuizContext): BoardQuestion | undefined {
         positionList(ctx, root, cells) +
         intervalShapeTip(ctx, interval.semitones),
       play: [midi, midi + interval.semitones],
-      answer: cells.map((cell) => `${ctx.stringName(cell.s)} ${cell.f}프렛`).join(' 또는 '),
+      answer: cells.map((cell) => `${ctx.stringName(cell.string)} ${cell.fret}프렛`).join(' 또는 '),
     });
   }
   return undefined;

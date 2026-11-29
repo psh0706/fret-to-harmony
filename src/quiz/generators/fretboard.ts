@@ -46,24 +46,24 @@ function wrongNames(ctx: QuizContext, pc: number, mode: NameMode): string[] {
 }
 
 function explainWrongName(ctx: QuizContext, cell: theory.Cell, label: string): string {
-  const correct = pairName(ctx.pitchClassAt(cell.s, cell.f));
+  const correct = pairName(ctx.pitchClassAt(cell.string, cell.fret));
   const pc = range(12).find(
     (candidate) => pairName(candidate) === label || sharpName(candidate) === label,
   );
   if (pc !== undefined) {
     const frets = ctx
       .findCells(
-        (onString, atFret) => onString === cell.s && ctx.pitchClassAt(onString, atFret) === pc,
+        (onString, atFret) => onString === cell.string && ctx.pitchClassAt(onString, atFret) === pc,
       )
-      .map((found) => found.f);
+      .map((found) => found.fret);
     const nearest = frets.reduce(
-      (best, fret) => (Math.abs(fret - cell.f) < Math.abs(best - cell.f) ? fret : best),
+      (best, fret) => (Math.abs(fret - cell.fret) < Math.abs(best - cell.fret) ? fret : best),
       at(frets, 0),
     );
-    const diff = cell.f - nearest;
+    const diff = cell.fret - nearest;
     return (
-      `${label}는 ${ctx.stringName(cell.s)} ${bold(`${nearest}프렛`)}에 있어요. ` +
-      `문제의 ${cell.f}프렛보다 ${Math.abs(diff)}프렛 ${diff > 0 ? '아래' : '위'}예요.`
+      `${label}는 ${ctx.stringName(cell.string)} ${bold(`${nearest}프렛`)}에 있어요. ` +
+      `문제의 ${cell.fret}프렛보다 ${Math.abs(diff)}프렛 ${diff > 0 ? '아래' : '위'}예요.`
     );
   }
   if (Object.values(ODD_NATURAL_NAMES).includes(label)) {
@@ -86,14 +86,14 @@ export function nameThePosition(
   fret: number,
   mode: NameMode,
 ): ChoiceQuestion {
-  const cell = { s: stringIndex, f: fret };
+  const cell = { string: stringIndex, fret: fret };
   const place = `${ctx.stringName(stringIndex)} ${fret}프렛`;
   const pc = ctx.pitchClassAt(stringIndex, fret);
   return choiceQuestion(ctx, {
     key: `n${stringIndex}-${fret}`,
     kind: '위치 → 음 이름',
     prompt: `${bold(place)}은 무슨 음일까요?`,
-    marks: [{ ...cell, label: '?', cls: 'q' }],
+    marks: [{ ...cell, label: '?', style: 'q' }],
     correct: pairName(pc),
     wrong: wrongNames(ctx, pc, mode),
     explainWrong: (label) => explainWrongName(ctx, cell, label),
@@ -154,9 +154,9 @@ export function findNoteOnString(ctx: QuizContext): BoardQuestion {
     prompt: `${bold(name)}에서 ${bold(pairName(pc))} 위치를 누르세요`,
     highlightString: stringIndex,
     targets: [{ cells, label: sharpName(pc) }],
-    explain: explainPosition(ctx, stringIndex, first.f),
-    missCell: { s: stringIndex, f: first.f },
-    answer: `${name} ${cells.map((cell) => cell.f).join(' 또는 ')}프렛`,
+    explain: explainPosition(ctx, stringIndex, first.fret),
+    missCell: { string: stringIndex, fret: first.fret },
+    answer: `${name} ${cells.map((cell) => cell.fret).join(' 또는 ')}프렛`,
   });
 }
 
@@ -166,9 +166,9 @@ function octaveExplain(
   fretShift: number,
   cells: theory.Cell[],
 ): string {
-  const to = { s: from.s + 2, f: from.f + fretShift };
+  const to = { string: from.string + 2, fret: from.fret + fretShift };
   const shape = bold(`얇은 쪽 두 줄, ${signed(fretShift)}프렛`);
-  let html = para(`${shape} → ${ctx.stringName(to.s)} ${to.f}프렛`);
+  let html = para(`${shape} → ${ctx.stringName(to.string)} ${to.fret}프렛`);
   html +=
     fretShift === 3
       ? para(
@@ -176,9 +176,9 @@ function octaveExplain(
             '그래서 "두 줄, 세 칸".',
         )
       : para('"두 줄, 두 칸". +5는 같은 높이 음이지 옥타브가 아니에요.');
-  const others = cells.filter((cell) => !(cell.s === to.s && cell.f === to.f));
+  const others = cells.filter((cell) => !(cell.string === to.string && cell.fret === to.fret));
   if (others.length) {
-    const list = others.map((cell) => `${ctx.stringName(cell.s)} ${cell.f}프렛`).join(', ');
+    const list = others.map((cell) => `${ctx.stringName(cell.string)} ${cell.fret}프렛`).join(', ');
     html += para(`같은 높이의 다른 자리: ${list}`);
   }
   return html;
@@ -195,13 +195,13 @@ export function octaveShape(ctx: QuizContext): BoardQuestion | undefined {
     const cells = ctx.findCells((onString, atFret) => ctx.midiAt(onString, atFret) === midi + 12);
     if (!cells.length) continue;
     const pc = ctx.pitchClassAt(stringIndex, fret);
-    const from = { s: stringIndex, f: fret };
+    const from = { string: stringIndex, fret: fret };
     const place = `${ctx.stringName(stringIndex)} ${fret}프렛 (${pairName(pc)})`;
     return boardQuestion({
       key: `o${stringIndex}-${fret}`,
       kind: '옥타브',
       prompt: `${bold(place)}의 한 옥타브 위를 누르세요`,
-      marks: [{ ...from, label: sharpName(pc), cls: 'root' }],
+      marks: [{ ...from, label: sharpName(pc), style: 'root' }],
       targets: [{ cells, label: sharpName(pc) }],
       explain: octaveExplain(ctx, from, fretShift, cells),
       play: [midi, midi + 12],
@@ -243,10 +243,10 @@ export function noteOnEveryString(ctx: QuizContext): BoardQuestion {
   const marks: Mark[] = [];
   let targets = perString;
   if (anchored) {
-    marks.push({ ...at(at(perString, 0).cells, 0), label: sharpName(pc), cls: 'root' });
+    marks.push({ ...at(at(perString, 0).cells, 0), label: sharpName(pc), style: 'root' });
     targets = perString.slice(1);
   }
-  const lowestFrets = perString.map((target) => at(target.cells, 0).f);
+  const lowestFrets = perString.map((target) => at(target.cells, 0).fret);
   return boardQuestion({
     key: `a${pc}-${String(anchored)}`,
     kind: '모든 줄에서 찾기',

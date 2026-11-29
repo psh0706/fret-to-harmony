@@ -88,8 +88,8 @@ export function stringGap(inst: InstrumentId, from: number, to: number): number 
 export const baseMidi = (inst: InstrumentId): number => INSTRUMENTS[inst].baseMidi;
 
 export interface Cell {
-  readonly s: number;
-  readonly f: number;
+  readonly string: number;
+  readonly fret: number;
 }
 
 /** 조건을 만족하는 지판 칸. 줄 순서(굵은 줄부터), 프렛 순서로. */
@@ -98,7 +98,7 @@ export function cells(inst: InstrumentId, pred: (s: number, f: number) => boolea
   const n = INSTRUMENTS[inst].strings.length;
   for (let stringIndex = 0; stringIndex < n; stringIndex++) {
     for (let fret = 0; fret <= MAX_FRET; fret++) {
-      if (pred(stringIndex, fret)) out.push({ s: stringIndex, f: fret });
+      if (pred(stringIndex, fret)) out.push({ string: stringIndex, fret });
     }
   }
   return out;

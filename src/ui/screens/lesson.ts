@@ -15,18 +15,18 @@ export function rulesList(items: readonly string[], itemClass = ''): string {
 export function renderLesson(stageIndex: number): void {
   const ctx = quizContext();
   const stage = at(STAGES, stageIndex);
-  const world = at(WORLDS, stage.w - 1);
+  const world = at(WORLDS, stage.world - 1);
   const traps = stage.traps(ctx);
-  const instrument = stage.inst ? ` · ${INSTRUMENTS[progress.inst].name}` : '';
+  const instrument = stage.perInstrument ? ` · ${INSTRUMENTS[progress.inst].name}` : '';
   appRoot().innerHTML =
-    '<div class="bar"><button type="button" class="back" id="home">← 홈</button></div>\n' +
-    '  <div class="card lesson">' +
+    '<div class="bar"><button type="button" class="back" id="home">← 홈</button></div>' +
+    '<div class="card lesson">' +
     `<div class="eyebrow">WORLD ${world.n} · ${world.name} · ${stage.id}${instrument}</div>` +
     `<h2>${titleOf(stage, ctx)}</h2>` +
-    '<p class="sub">10문제 · 6개 이상 맞히면 다음 단계가 열려요 (8개 ★★, 10개 ★★★)</p>\n' +
-    `  <h3>규칙</h3>${rulesList(stage.rules(ctx))}\n` +
-    `  ${traps.length ? `<h3>자주 하는 실수</h3>${rulesList(traps, 'trap')}` : ''}\n` +
-    '  <div class="row" style="justify-content:flex-start">' +
+    '<p class="sub">10문제 · 6개 이상 맞히면 다음 단계가 열려요 (8개 ★★, 10개 ★★★)</p>' +
+    `<h3>규칙</h3>${rulesList(stage.rules(ctx))}` +
+    (traps.length ? `<h3>자주 하는 실수</h3>${rulesList(traps, 'trap')}` : '') +
+    '<div class="row" style="justify-content:flex-start">' +
     '<button type="button" class="btn" id="go">시작하기</button>' +
     '<span class="hint">키보드: 숫자 1~5로 선택, Enter로 다음</span></div></div>';
   onClick(query('#home'), () => {

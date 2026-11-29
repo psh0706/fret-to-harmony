@@ -300,7 +300,7 @@ export function scaleOnFretboard(ctx: QuizContext): BoardQuestion | undefined {
       prompt:
         `근음 ${bold(name(root))}에서 ${bold(`${scaleName} 스케일`)} ` +
         '나머지 7음을 모두 누르세요 (한 옥타브 위 근음까지)',
-      marks: [{ s: stringIndex, f: fret, label: name(root), cls: 'root' }],
+      marks: [{ string: stringIndex, fret: fret, label: name(root), style: 'root' }],
       targets,
       explain: scaleLine(
         [...scale, root],

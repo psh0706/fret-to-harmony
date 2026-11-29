@@ -2,11 +2,11 @@ import type { Cell } from '../theory/index.ts';
 
 /** 지판에 미리 찍어 두는 표시 */
 export interface Mark {
-  readonly s: number;
-  readonly f: number;
+  readonly string: number;
+  readonly fret: number;
   readonly label: string;
-  /** 화면 스타일 이름: 'q'(물음표 자리), 'root'(근음) 등 */
-  readonly cls: string;
+  /** 화면 스타일(CSS 클래스): 'q'(물음표 자리), 'root'(근음) 등 */
+  readonly style: string;
 }
 
 export interface Option {
@@ -18,8 +18,8 @@ export interface Option {
 export type ExplainWrong =
   ((label: string) => string | undefined) | Readonly<Record<string, string>> | null;
 
-/** 'mel': 한 음씩, 'chord': 한 음씩 펼친 뒤 동시에 */
-export type PlayMode = 'mel' | 'chord';
+/** 'melody': 한 음씩, 'chord': 한 음씩 펼친 뒤 동시에 */
+export type PlayMode = 'melody' | 'chord';
 
 interface QuestionBase {
   readonly key: string;

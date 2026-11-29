@@ -55,8 +55,8 @@ function headerHtml(): string {
   return (
     `<header class="top"><div><div class="eyebrow">${instrument.name} · ${tuning} 튜닝</div>` +
     '<h1>지판에서 화성까지</h1>' +
-    '<p>지판의 모든 음부터 텐션까지, 단계를 깨면서 화성악을 익혀요.</p></div>\n' +
-    `  <div class="seg" role="group" aria-label="악기 선택">${buttons}</div></header>\n  `
+    '<p>지판의 모든 음부터 텐션까지, 단계를 깨면서 화성악을 익혀요.</p></div>' +
+    `<div class="seg" role="group" aria-label="악기 선택">${buttons}</div></header>`
   );
 }
 
@@ -82,7 +82,7 @@ function statsHtml(): string {
     `${STORAGE_CHIP.text}</span>` +
     (missCount ? button('review', 'bad', `오답 복습 <b>${missCount}</b>`) : '') +
     (next >= 0 ? button('cont', 'accent', `이어하기 <b>${at(STAGES, next).id}</b>`) : '') +
-    '</div>\n'
+    '</div>'
   );
 }
 
@@ -93,13 +93,13 @@ function explorerBoardHtml(): string {
       ? []
       : ctx
           .findCells(() => true)
-          .map((cell) => ({ ...cell, pc: ctx.pitchClassAt(cell.s, cell.f) }))
+          .map((cell) => ({ ...cell, pc: ctx.pitchClassAt(cell.string, cell.fret) }))
           .filter((cell) => explorerMode === 'all' || isNaturalPc(cell.pc))
           .map((cell) => ({
-            s: cell.s,
-            f: cell.f,
+            string: cell.string,
+            fret: cell.fret,
             label: noteLabel(cell.pc),
-            cls: 'name' + (isNaturalPc(cell.pc) ? '' : ' sharp'),
+            style: 'name' + (isNaturalPc(cell.pc) ? '' : ' sharp'),
           }));
   return boardHtml(ctx, { marks });
 }
@@ -111,9 +111,9 @@ function explorerHtml(): string {
       `aria-pressed="${String(explorerMode === mode)}">${label}</button>`,
   ).join('');
   return (
-    '  <section class="hero"><div class="hero-head"><h2>지판 탐색</h2>' +
-    `<div class="toggles" role="group" aria-label="표시">${toggles}</div></div>\n` +
-    `  <div id="explorer">${explorerBoardHtml()}</div>` +
+    '<section class="hero"><div class="hero-head"><h2>지판 탐색</h2>' +
+    `<div class="toggles" role="group" aria-label="표시">${toggles}</div></div>` +
+    `<div id="explorer">${explorerBoardHtml()}</div>` +
     '<div class="legend"><span>칸을 누르면 소리와 이름이 나와요.</span>' +
     '<span>점: 3 · 5 · 7 · 9 · 12프렛</span></div></section>'
   );
@@ -122,7 +122,9 @@ function explorerHtml(): string {
 function tileHtml(stageIndex: number, next: number): string {
   const stage = at(STAGES, stageIndex);
   const unlocked = isUnlocked(stageIndex);
-  const tag = stage.inst ? `<span class="tag inst">${INSTRUMENTS[progress.inst].name}</span>` : '';
+  const tag = stage.perInstrument
+    ? `<span class="tag inst">${INSTRUMENTS[progress.inst].name}</span>`
+    : '';
   const classes = `tile${unlocked ? '' : ' locked'}${stageIndex === next ? ' next' : ''}`;
   return (
     `<button type="button" class="${classes}" data-st="${stageIndex}" ` +
@@ -136,7 +138,9 @@ function tileHtml(stageIndex: number, next: number): string {
 function worldsHtml(): string {
   const next = nextStageIndex();
   return WORLDS.map((world) => {
-    const tiles = STAGES.map((stage, i) => (stage.w === world.n ? tileHtml(i, next) : '')).join('');
+    const tiles = STAGES.map((stage, i) => (stage.world === world.n ? tileHtml(i, next) : '')).join(
+      '',
+    );
     return (
       `<section class="world"><div class="world-head"><span class="wnum">WORLD ${world.n}</span>` +
       `<h2>${world.name}</h2></div><p class="wdesc">${world.desc}</p>` +
@@ -151,13 +155,11 @@ function settingsHtml(): string {
     `<button type="button" class="tg" id="${id}" aria-pressed="${String(pressed)}">` +
     `${label}</button>`;
   return (
-    '<div class="settings"><span class="lbl">설정</span>\n   ' +
+    '<div class="settings"><span class="lbl">설정</span>' +
     toggle('sSound', progress.sound, `소리 ${progress.sound ? '켜짐' : '꺼짐'}`) +
-    '\n   ' +
     toggle('sOct', progress.octUp, `한 옥타브 올려 듣기${octaveNote}`) +
-    '\n   ' +
     toggle('sAll', progress.unlockAll, '모든 단계 열기') +
-    '\n   <button type="button" class="tg" id="sReset">기록 초기화</button></div>'
+    '<button type="button" class="tg" id="sReset">기록 초기화</button></div>'
   );
 }
 
@@ -167,8 +169,8 @@ function bindExplorer(): void {
     .querySelectorAll<HTMLElement>('.cell')
     .forEach((cell) => {
       cell.onclick = () => {
-        const stringIndex = Number(cell.dataset.s);
-        const fret = Number(cell.dataset.f);
+        const stringIndex = Number(cell.dataset.string);
+        const fret = Number(cell.dataset.fret);
         const pc = ctx.pitchClassAt(stringIndex, fret);
         playNotes([ctx.midiAt(stringIndex, fret)]);
         toast(`${ctx.stringName(stringIndex)} ${fret}프렛 = ${pcPairName(pc)}`);

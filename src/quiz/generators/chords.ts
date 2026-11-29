@@ -169,7 +169,7 @@ export function chordTonesOnFretboard(
       degree,
     }));
     if (targets.some((target) => !target.cells.length)) continue;
-    const origin = { s: stringIndex, f: fret };
+    const origin = { string: stringIndex, fret: fret };
     const toneNames = intervals.map(([degree]) => `${degree}음`).join('·');
     const perTone = targets
       .map(
@@ -186,7 +186,7 @@ export function chordTonesOnFretboard(
       key: `bc${stringIndex}-${fret}-${quality}`,
       kind,
       prompt: `${bold(symbol(root, quality))}: 근음 위의 ${bold(toneNames)}을 누르세요 (근음보다 높게, 한 옥타브 안)`,
-      marks: [{ ...origin, label: name(root), cls: 'root' }],
+      marks: [{ ...origin, label: name(root), style: 'root' }],
       targets,
       explain: explainChord(root, quality) + perTone,
       play,

@@ -38,7 +38,7 @@ import { rulesList } from './lesson.ts';
 import { renderResult } from './result.ts';
 
 const QUESTIONS_PER_STAGE = 10;
-const REVIEW_STAGE = { id: '복습', t: '오답 복습', inst: true } as const;
+const REVIEW_STAGE = { id: '복습', title: '오답 복습', perInstrument: true } as const;
 
 export function startStage(stageIndex: number): void {
   const stage = at(STAGES, stageIndex);
@@ -57,7 +57,8 @@ export function startReview(): void {
   const questions = ctx
     .shuffle(misses)
     .slice(0, QUESTIONS_PER_STAGE)
-    .map((cell) => nameThePosition(ctx, cell.s, cell.f, 'std'));
+    // 저장 형식(#12)은 그대로 { s, f }
+    .map((miss) => nameThePosition(ctx, miss.s, miss.f, 'std'));
   setGame(newGame(-1, REVIEW_STAGE, questions));
   renderQuestion();
 }
@@ -86,7 +87,7 @@ function topBarHtml(current: Game): string {
     `<span class="st"><span>${current.stage.id}</span>` +
     `${titleOf(current.stage, quizContext())}</span>` +
     `<span class="dots" aria-label="${position}">${dots}</span>` +
-    `<span class="combo">${combo}</span></div>\n`
+    `<span class="combo">${combo}</span></div>`
   );
 }
 
@@ -152,7 +153,7 @@ function bindQuestion(question: Question): void {
       .querySelectorAll<HTMLElement>('.cell')
       .forEach((cell) => {
         cell.onclick = () => {
-          pressCell({ s: Number(cell.dataset.s), f: Number(cell.dataset.f) });
+          pressCell({ string: Number(cell.dataset.string), fret: Number(cell.dataset.fret) });
         };
       });
   }
@@ -167,7 +168,7 @@ function renderQuestion(): void {
   const position = `${current.current + 1}/${current.questions.length}`;
   appRoot().innerHTML =
     topBarHtml(current) +
-    `  <div class="card"><div class="kind">${question.kind} · ${position}</div>` +
+    `<div class="card"><div class="kind">${question.kind} · ${position}</div>` +
     `<div class="prompt">${question.prompt}</div>` +
     questionBodyHtml(question) +
     '<div id="fb"></div></div>';
@@ -188,21 +189,23 @@ function answerChoice(optionIndex: number): void {
       if (at(question.options, j).correct) button.classList.add('ok');
       else if (j === optionIndex) button.classList.add('bad');
     });
-  const asked = question.marks?.find((mark) => mark.cls === 'q');
+  const asked = question.marks?.find((mark) => mark.style === 'q');
   if (asked) setMark(mustQuery('#qb'), asked, question.answer, option.correct ? 'ok' : 'bad');
   finish(option.correct);
 }
 
-const sameCell = (left: { s: number; f: number }, right: { s: number; f: number }) =>
-  left.s === right.s && left.f === right.f;
+const sameCell = (
+  left: { string: number; fret: number },
+  right: { string: number; fret: number },
+) => left.string === right.string && left.fret === right.fret;
 
-function pressCell(cell: { s: number; f: number }): void {
+function pressCell(cell: { string: number; fret: number }): void {
   const current = game();
   const question = currentQuestion(current);
   if (current.answered || question.type !== 'board') return;
   if (question.marks.some((mark) => sameCell(mark, cell))) return;
   const board = mustQuery('#qb');
-  const midi = quizContext().midiAt(cell.s, cell.f);
+  const midi = quizContext().midiAt(cell.string, cell.fret);
   const hit = question.targets.findIndex(
     (target, i) => !current.found.has(i) && target.cells.some((spot) => sameCell(spot, cell)),
   );
@@ -220,7 +223,7 @@ function pressCell(cell: { s: number; f: number }): void {
     (target, i) => current.found.has(i) && target.cells.some((spot) => sameCell(spot, cell)),
   );
   if (alreadyFound) return;
-  const pc = quizContext().pitchClassAt(cell.s, cell.f);
+  const pc = quizContext().pitchClassAt(cell.string, cell.fret);
   setMark(board, cell, at(SHARP_NAMES, pc), 'bad');
   playTone(midi, 0, 0.6, 0.2);
   question.targets.forEach((target, i) => {
@@ -237,7 +240,9 @@ function pressCell(cell: { s: number; f: number }): void {
 function recordAnswer(current: Game, question: Question, correct: boolean): void {
   current.answered = true;
   current.results.push(correct);
-  const missKey = question.missCell ? `${question.missCell.s}-${question.missCell.f}` : null;
+  const missKey = question.missCell
+    ? `${question.missCell.string}-${question.missCell.fret}`
+    : null;
   if (correct) {
     current.score++;
     current.combo++;
@@ -253,7 +258,7 @@ function recordAnswer(current: Game, question: Question, correct: boolean): void
     current.wrongAnswers.push({ prompt: stripTags(question.recap), answer: question.answer });
     if (missKey && question.missCell) {
       const misses = (progress.misses[progress.inst] ??= {});
-      misses[missKey] = { s: question.missCell.s, f: question.missCell.f };
+      misses[missKey] = { s: question.missCell.string, f: question.missCell.fret };
     }
   }
   saveProgress();
@@ -264,7 +269,9 @@ function showOtherPositions(question: BoardQuestion): void {
   const board = mustQuery('#qb');
   question.targets.forEach((target) => {
     target.cells.forEach((cell) => {
-      const element = board.querySelector(`.cell[data-s="${cell.s}"][data-f="${cell.f}"]`);
+      const element = board.querySelector(
+        `.cell[data-string="${cell.string}"][data-fret="${cell.fret}"]`,
+      );
       if (element && !element.innerHTML) setMark(board, cell, target.label, 'ghost');
     });
   });
@@ -314,7 +321,7 @@ function feedbackHtml(current: Game, question: Question, correct: boolean): stri
     `<div class="fb ${correct ? 'ok' : 'bad'}"><h3>${heading}</h3>${whyBox}` +
     fold('sol', '이 문제 풀이', question.explain) +
     rulesFold(current) +
-    `\n   <div class="fb-actions">${hearButton}` +
+    `<div class="fb-actions">${hearButton}` +
     `<button type="button" class="btn" id="next">${last ? '결과 보기' : '다음'}</button></div></div>`
   );
 }

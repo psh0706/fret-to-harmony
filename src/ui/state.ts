@@ -46,7 +46,8 @@ export function isUnlocked(stageIndex: number): boolean {
 }
 
 /** 오답 복습 판처럼 STAGES에 없는 가짜 스테이지도 있다 */
-export type PlayStage = Pick<Stage, 'id' | 't'> & Partial<Pick<Stage, 'inst' | 'rules' | 'traps'>>;
+export type PlayStage = Pick<Stage, 'id' | 'title'> &
+  Partial<Pick<Stage, 'perInstrument' | 'rules' | 'traps'>>;
 
 export interface Game {
   /** STAGES 안의 위치. 오답 복습은 -1 */
