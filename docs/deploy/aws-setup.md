@@ -6,6 +6,7 @@
 - 같은 이메일로 AWS Builder ID와 루트 로그인이 함께 걸려 있으면, 같은 브라우저에서 섞어 쓸 때 400 오류가 날 수 있다. 이 계정은 시크릿 창에서 **Sign in with root user**로 로그인한다.
 - 계정 ID, 역할 ARN, 버킷 이름, 인스턴스 ID는 저장소에 적지 않는다. GitHub Environment 변수에만 넣는다(CLAUDE.md).
 - 정책 JSON의 `ACCOUNT_ID`, `BUCKET_NAME`, `INSTANCE_ID`는 붙여 넣을 때 실제 값으로 바꾼다.
+- **이름 규칙**([결정 0006](../decisions/0006-aws-setup.md)): 여러 사이트가 함께 쓰는 자원(서버, 서버 역할, 보안 그룹)은 `portfolio-*`, 이 사이트 전용 자원(S3 버킷, 배포 역할)은 `fret-to-harmony-*`. 태그 `Project`도 같은 기준(`portfolio` / `fret-to-harmony`)으로 단다.
 - [`iam/`](iam/)의 JSON은 콘솔에 붙여 넣은 정책의 **참고용 사본**이다. 어떤 코드도 읽지 않고, 콘솔과 자동으로 맞춰지지 않는다. 권한을 바꿀 때는 이 파일을 PR로 먼저 고친 뒤 콘솔에 반영한다. 자동으로 맞추는 방식(IaC)은 2단계에서 검토한다.
 
 ## 전체 그림
@@ -15,7 +16,7 @@ flowchart LR
   gha["GitHub Actions<br/>(production 환경, 승인 후)"] -- "OIDC 토큰" --> role["배포 역할<br/>fret-to-harmony-deploy"]
   role -- "업로드" --> s3[("S3 버킷<br/>releases/")]
   role -- "명령 요청" --> ssm["SSM Run Command"]
-  ssm --> ec2["EC2 t4g.micro<br/>서버 역할 fret-to-harmony-server"]
+  ssm --> ec2["EC2 t4g.micro<br/>서버 역할 portfolio-server"]
   ec2 -- "다운로드" --> s3
   user["방문자"] -- "HTTP 80" --> eip["Elastic IP"] --> ec2
 ```
@@ -69,7 +70,7 @@ flowchart LR
 IAM → Roles → Create role
 1. Trusted entity: AWS service → Use case **EC2**
 2. 권한: **AmazonSSMManagedInstanceCore** 검색해 체크 (SSM 에이전트가 명령을 받는 데 필요한 AWS 관리형 정책)
-3. 이름: `fret-to-harmony-server` → Create role
+3. 이름: `portfolio-server`, 태그 `Project` = `portfolio` → Create role
 4. 만든 역할 → Add permissions → Create inline policy → JSON 탭에 [`iam/server-role-s3-read.json`](iam/server-role-s3-read.json) 붙여 넣기 (`BUCKET_NAME` 바꾸기) → 이름 `read-release-archives`
 
 이 역할이 할 수 있는 것: SSM 명령 받기, 버킷의 `releases/` 아래 파일 읽기. 그 외에는 없다.
@@ -80,18 +81,18 @@ EC2 → Launch instance
 
 | 항목 | 값 | 이유 |
 |---|---|---|
-| 이름 | `fret-to-harmony` | |
+| 이름 | `portfolio-web` | 다른 포트폴리오 사이트도 이 서버에 올릴 수 있어 공용 이름 |
 | AMI | **Amazon Linux 2023**, 아키텍처 **64-bit (Arm)** | t4g는 ARM. SSM 에이전트가 보통 미리 설치돼 있다 |
 | 인스턴스 유형 | **t4g.micro** | 결정 0006. 서울 온디맨드 Linux $0.0104/시간(콘솔 표시). 유료 계정이라 "프리 티어" 표시는 없다 |
 | Key pair | **Proceed without a key pair** | SSH를 쓰지 않는다. 접속은 SSM Session Manager |
-| Network settings → Firewall | Create security group, 이름 `fret-to-harmony-web` | |
+| Network settings → Firewall | Create security group → **보안 그룹 이름 칸을 `portfolio-web`으로 직접 바꾼다** | 바꾸지 않으면 `launch-wizard-1` 같은 기본 이름이 붙고, 만든 뒤에는 이름을 바꿀 수 없다 |
 | ├ Allow SSH traffic | **체크 해제** | 22번을 열지 않는다(결정 0002). 콘솔 기본값이 체크라 꼭 끈다 |
 | └ Allow HTTP traffic from the internet | **체크** | 80번만 연다. 오른쪽 요약에는 규칙 대신 "새 보안 그룹"으로만 보인다. 규칙은 만든 뒤 인스턴스 → 보안 탭에서 확인한다 |
 | Storage | 8 GiB gp3 (기본값) | |
-| Advanced details → IAM instance profile | **fret-to-harmony-server** | 2단계에서 만든 역할 |
+| Advanced details → IAM instance profile | **portfolio-server** | 2단계에서 만든 역할 |
 
 Launch 후:
-1. **Elastic IP(탄력적 IP)**: EC2 → 네트워크 및 보안 → 탄력적 IP → 할당 → 만든 IP 선택 → Associate → 인스턴스 `fret-to-harmony`. 이 IP가 사이트 주소다. 서버를 없앨 때는 IP도 **Release**해야 요금이 멈춘다.
+1. **Elastic IP(탄력적 IP)**: EC2 → 네트워크 및 보안 → 탄력적 IP → 할당 → 만든 IP 선택 → Associate → 인스턴스 `portfolio-web`. 이 IP가 사이트 주소다. 서버를 없앨 때는 IP도 **Release**해야 요금이 멈춘다.
 2. **SSM 연결 확인** (몇 분 걸릴 수 있다): Systems Manager → Fleet Manager에 인스턴스가 Online으로 보이는지.
 3. **서버 안 확인**: EC2 → 인스턴스 → Connect → Session Manager → Connect. 열린 창에서:
    ```
@@ -119,6 +120,18 @@ IAM → Roles → Create role
 3. 만든 역할 → Add permissions → Create inline policy → JSON에 [`iam/deploy-role-permissions.json`](iam/deploy-role-permissions.json) 붙여 넣기 (`BUCKET_NAME`, `ACCOUNT_ID`, `INSTANCE_ID` 바꾸기) → 이름 `deploy-fret-to-harmony`
 
 이 역할이 할 수 있는 것: 버킷 `releases/`에 업로드, 이 인스턴스 하나에만 셸 명령 보내기, 명령 결과 읽기.
+
+## 서버 역할·보안 그룹을 바꿀 때
+
+IAM 역할과 보안 그룹은 이름을 바꿀 수 없어 새로 만들어 교체한다. 2026-11-30 이름 정리 때 겪은 일을 반영한 순서다.
+
+1. 새 역할(또는 보안 그룹)을 같은 권한(규칙)으로 만든다.
+2. 인스턴스 → 작업 → 보안 → **IAM 역할 수정** (또는 **보안 그룹 변경**)으로 바꾼다.
+3. 역할을 바꿨다면 **인스턴스를 재부팅한다.** SSM 에이전트는 받아 둔 자격 증명을 한동안 그대로 쓰므로, 재부팅 전에는 옛 역할로 동작할 수 있다. 서버 안의 `aws sts get-caller-identity`는 매번 새로 받아 와서 새 역할을 보여 주므로 이것만으로는 에이전트 상태를 알 수 없다.
+4. Session Manager로 접속되는지, `aws sts get-caller-identity --query Arn --output text`에 새 이름이 보이는지 확인한다.
+5. 그다음에 옛 역할(보안 그룹)을 지운다.
+
+3번 없이 옛 역할을 지웠을 때: Fleet Manager는 Online인데 Session Manager가 "인스턴스가 Systems Manager에서 사용하도록 구성되어 있지 않다(IAM 인스턴스 프로파일 권한 확인)"며 접속되지 않았고, 재부팅하자 해결됐다. 원인은 에이전트가 삭제된 옛 역할의 자격 증명을 들고 있었던 것으로 본다(추론: 에이전트의 자격 증명 갱신 주기는 확인하지 못함).
 
 ## 6. GitHub Environment
 

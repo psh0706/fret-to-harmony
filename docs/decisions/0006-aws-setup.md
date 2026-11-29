@@ -29,6 +29,7 @@
 | 배포 후 확인 | CD 마지막에 사이트에 요청해 200과 새 버전 확인 | "명령이 끝났다"가 아니라 "사이트가 응답한다"로 판단 |
 | 서버 접속 | SSH 키 없음. 필요하면 SSM Session Manager | 22번 포트를 열지 않는다 |
 | 디스크 | 기본 8GB gp3 | |
+| 자원 이름 | 공용 자원은 `portfolio-*`, 사이트 전용 자원은 `fret-to-harmony-*` (아래 추가 결정) | 같은 서버에 다른 포트폴리오 사이트를 올릴 수 있게 |
 
 ## 추가 결정 (2026-11-29): AWS 계정 가입 방식
 
@@ -60,6 +61,23 @@ C를 고른 이유(처음 판단): 실무에서 쓰는 일반적인 계정 구�
 - 돈이 걸린 선택(새 계정, 활성화)을 추천하기 전에 약관을 먼저 확인하지 않았다.
 
 근거: [AWS 프리 티어 약관](https://aws.amazon.com/free/terms/), [프리 티어 FAQ](https://aws.amazon.com/free/free-tier-faqs/), [가입 방식 비교](https://docs.aws.amazon.com/accounts/latest/reference/sign-up-for-aws.html), [프로젝트 리전](https://docs.aws.amazon.com/accounts/latest/reference/project-regions.html), [고급 기능 활성화](https://docs.aws.amazon.com/accounts/latest/reference/activate-advanced-features.html), [advanced 가입 절차](https://docs.aws.amazon.com/accounts/latest/reference/getting-started.html)
+
+## 추가 결정 (2026-11-30): 공용 자원 이름
+
+저장소 주인이 같은 EC2에 다른 포트폴리오 사이트를 올릴 수 있는지 물었다. Nginx가 사이트별 설정으로 나눠 서빙할 수 있지만, 모든 자원 이름이 `fret-to-harmony`라 다른 사이트까지 맡으면 헷갈린다. 아직 배포 전이라 바꾸는 수고와 위험이 가장 작을 때라고 보고 지금 바꾸기로 했다.
+
+| 자원 | 구분 | 이름 |
+|---|---|---|
+| EC2 인스턴스 | 공용 | `fret-to-harmony` → **`portfolio-web`** (Name 태그만 수정) |
+| 서버 역할 | 공용 | `fret-to-harmony-server` → **`portfolio-server`** (새로 만들어 교체, IAM 역할은 이름 변경 불가) |
+| 보안 그룹 | 공용 | `launch-wizard-1` → **`portfolio-web`** (새로 만들어 교체, 이름 변경 불가) |
+| S3 버킷, 배포 역할 | 사이트 전용 | 그대로 `fret-to-harmony-*`. 배포 역할은 `sub` 조건이 저장소 하나만 허용하므로 사이트마다 따로 둔다 |
+
+GitHub Environment 변수(인스턴스 ID, 버킷, 배포 역할 ARN, 주소)는 바뀌지 않았다.
+
+교체하며 생긴 일:
+- 안내 문서에 보안 그룹 이름을 `fret-to-harmony-web`이라고 적었지만, 이름 칸을 바꾸라는 단계를 쓰지 않아 실제로는 콘솔 기본 이름 `launch-wizard-1`로 만들어져 있었다. Claude는 확인하지 않고 `fret-to-harmony-web`이 있다고 안내했다.
+- 서버 역할을 바꾼 뒤 `aws sts get-caller-identity`가 새 역할을 보여 주자 옛 역할을 지웠는데, 그 뒤 Session Manager 접속이 되지 않았다(Fleet Manager는 Online). 재부팅하자 해결됐다. SSM 에이전트가 삭제된 옛 역할의 자격 증명을 들고 있었던 것으로 본다(추론). Claude가 옛 역할을 지우기 전에 에이전트까지 새 역할로 바뀌었는지 확인하는 단계(재부팅)를 안내하지 않았다. 바꾸는 순서는 [안내 문서](../deploy/aws-setup.md#서버-역할보안-그룹을-바꿀-때)에 넣었다.
 
 ## 검토한 대안
 
