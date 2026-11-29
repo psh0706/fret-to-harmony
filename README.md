@@ -70,12 +70,12 @@ src/shared/               공통 도우미 (배열 범위 검사 등)
 test/theory/              원본 동등성 테스트, 정답표 테스트
 test/quiz/                문제 생성 원본 동등성 테스트
 test/ui/                  저장 형식 호환 테스트
-.github/                  PR 템플릿, (T5 이후) CI·CD 워크플로
+.github/                  PR 템플릿, CI 워크플로 (CD는 T6)
 ```
 
 ## 실행 방법
 
-Node.js 22 이상이 필요합니다.
+Node.js 22 이상이 필요합니다(CI는 `.nvmrc`의 Node 26 LTS).
 
 ```bash
 npm ci
