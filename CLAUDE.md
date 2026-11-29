@@ -43,8 +43,10 @@
 
 - 커밋은 작게 나눈다. 메시지는 한국어로, 무엇을 왜 바꿨는지 쓴다.
 - AI가 함께 쓴 커밋의 공동 작성자 표기(`Co-Authored-By`)는 지우지 않는다. AI가 내용을 쓰지 않은 커밋(예: 원본 이관)에는 붙이지 않는다.
-- `main`에 직접 push하지 않는다. 브랜치 → PR → CI 통과 → 사람이 머지.
-- PR 설명은 `.github/pull_request_template.md` 칸을 채운다.
+- 흐름은 GitHub Flow다([결정 0004](docs/decisions/0004-branch-strategy.md)): 이슈 → 브랜치 → PR → CI 통과 → 사람이 머지. `main`에 직접 push하지 않는다(보호 규칙으로도 막혀 있다).
+- 할 일마다 이슈를 먼저 만든다. 브랜치 이름은 `<종류>/<이슈번호>-<설명>`(종류: `feat`, `fix`, `docs`, `test`, `ci`, `chore`).
+- PR 본문에 `Closes #이슈번호`를 넣고 `.github/pull_request_template.md` 칸을 채운다.
+- 작은 커밋 기록을 남기려면 머지 커밋으로 머지한다. 머지는 사람이 한다.
 
 ## 코드 기준
 

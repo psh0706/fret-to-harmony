@@ -7,6 +7,7 @@
 | [0001](0001-server.md) | 서버: EC2 한 대에 Nginx로 정적 파일 서빙 | 채택 |
 | [0002](0002-deploy.md) | 배포: GitHub Actions → OIDC → S3 → SSM | 채택 |
 | [0003](0003-build-and-test.md) | 빌드와 테스트: Vite + TypeScript + Vitest (SSR은 2단계에서) | 채택 |
+| [0004](0004-branch-strategy.md) | 브랜치 전략: GitHub Flow + 할 일마다 이슈 | 채택 |
 
 ## 형식
 
